@@ -41,6 +41,14 @@ func loadSettings():
 	else: return {}
 
 func isValidSave(fname):
-	var data = JSON.parse_string(FileAccess.get_file_as_string(dataDir+fname+".json"))
-	if data.size() == 6 and data[1].size() == 6: return true
-	else: return false
+	var raw_data = FileAccess.get_file_as_string(dataDir+fname+".json")
+	var data = JSON.parse_string(raw_data)
+	if data == null: return false
+	if typeof(data) != TYPE_ARRAY: return false
+	
+	for theme in data:
+		if typeof(theme) != TYPE_DICTIONARY: return false
+		if !theme.has("name") or !theme.has("questions"): return false
+		if typeof(theme.questions) != TYPE_ARRAY: return false
+		
+	return true
