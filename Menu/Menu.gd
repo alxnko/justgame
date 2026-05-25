@@ -28,6 +28,9 @@ func reloadDataList():
 		dataList.add_item(i)
 
 #Buttons
+func _on_DemoButton_down():
+	Game.openGame("demo", int(teamCount.text))
+
 func _on_EditorButton_down():
 	get_tree().change_scene_to_file("res://Editor/Editor.tscn")
 
