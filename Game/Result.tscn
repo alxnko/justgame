@@ -1,9 +1,8 @@
-[gd_scene load_steps=5 format=3 uid="uid://cnsvkw73x5vrs"]
+[gd_scene load_steps=4 format=3 uid="uid://cnsvkw73x5vrs"]
 
 [ext_resource type="Theme" uid="uid://c8kq27nnhlci8" path="res://Theme/UI.theme" id="1_igcjs"]
-[ext_resource type="Script" path="res://Game/Result.gd" id="1_sc7l5"]
-[ext_resource type="LabelSettings" uid="uid://j6rttk2fl2ii" path="res://Theme/Text/20size.tres" id="2_bbf5x"]
-[ext_resource type="PackedScene" uid="uid://cnpwcii6gyc4m" path="res://Other/SizeSettings.tscn" id="3_82l6i"]
+[ext_resource type="Script" path="res://Game/Result.gd" id="1_m8265"]
+[ext_resource type="PackedScene" uid="uid://global_header_unique" path="res://global/Header.tscn" id="2_header"]
 
 [node name="Result" type="Control" node_paths=PackedStringArray("result")]
 layout_mode = 3
@@ -13,43 +12,86 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("1_igcjs")
-script = ExtResource("1_sc7l5")
-result = NodePath("Center/Teams/Results")
+script = ExtResource("1_m8265")
+result = NodePath("MainLayout/ContentArea/Center/MainCard/Content/Scroll/Results")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+color = Color(0.06, 0.08, 0.12, 1)
 
-[node name="Teams" type="VBoxContainer" parent="Center"]
-layout_mode = 2
-alignment = 1
+[node name="MainLayout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
 
-[node name="Label" type="Label" parent="Center/Teams"]
+[node name="Header" parent="MainLayout" instance=ExtResource("2_header")]
 layout_mode = 2
-text = "Результаты:"
-label_settings = ExtResource("2_bbf5x")
+
+[node name="ContentArea" type="MarginContainer" parent="MainLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 30
+
+[node name="Center" type="VBoxContainer" parent="MainLayout/ContentArea"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 40
+
+[node name="Title" type="Label" parent="MainLayout/ContentArea/Center"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.95, 0.95, 1)
+theme_override_font_sizes/font_size = 72
+text = "РЕЗУЛЬТАТЫ"
 horizontal_alignment = 1
 
-[node name="Results" type="VBoxContainer" parent="Center/Teams"]
+[node name="MainCard" type="PanelContainer" parent="MainLayout/ContentArea/Center"]
+custom_minimum_size = Vector2(600, 400)
 layout_mode = 2
 
-[node name="Back" type="Button" parent="Center/Teams"]
+[node name="Content" type="MarginContainer" parent="MainLayout/ContentArea/Center/MainCard"]
 layout_mode = 2
-text = "В главное меню"
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 30
 
-[node name="Exit" type="Button" parent="Center/Teams"]
+[node name="Scroll" type="ScrollContainer" parent="MainLayout/ContentArea/Center/MainCard/Content"]
 layout_mode = 2
-text = "Выход"
+horizontal_scroll_mode = 0
+
+[node name="Results" type="VBoxContainer" parent="MainLayout/ContentArea/Center/MainCard/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 15
+
+[node name="Actions" type="HBoxContainer" parent="MainLayout/ContentArea/Center"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="Back" type="Button" parent="MainLayout/ContentArea/Center/Actions"]
+custom_minimum_size = Vector2(250, 65)
+layout_mode = 2
+text = "В МЕНЮ"
 flat = true
 
-[node name="SizeSettings" parent="." instance=ExtResource("3_82l6i")]
-layout_mode = 1
-offset_left = -108.0
-offset_bottom = 41.0
+[node name="Exit" type="Button" parent="MainLayout/ContentArea/Center/Actions"]
+custom_minimum_size = Vector2(250, 65)
+layout_mode = 2
+text = "ВЫХОД"
 
-[connection signal="button_down" from="Center/Teams/Back" to="." method="_on_BackButton_down"]
-[connection signal="button_down" from="Center/Teams/Exit" to="." method="_on_ExitButton_down"]
+[connection signal="pressed" from="MainLayout/ContentArea/Center/Actions/Back" to="." method="_on_BackButton_down"]
+[connection signal="pressed" from="MainLayout/ContentArea/Center/Actions/Exit" to="." method="_on_ExitButton_down"]

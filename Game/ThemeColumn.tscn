@@ -1,12 +1,23 @@
-[gd_scene format=3 uid="uid://c6j2y1p3k8m7n"]
+[gd_scene load_steps=2 format=3 uid="uid://c6j2y1p3k8m7n"]
 
-[node name="ThemeColumn" type="VBoxContainer"]
-offset_right = 40.0
-offset_bottom = 40.0
-theme_override_constants/separation = 5
+[ext_resource type="Script" path="res://Game/ThemeColumn.gd" id="1_n4q4e"]
 
-[node name="ThemeName" type="Label" parent="."]
+[node name="ThemeColumn" type="VBoxContainer" node_paths=PackedStringArray("theme_name_label")]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+script = ExtResource("1_n4q4e")
+theme_name_label = NodePath("Panel/ThemeName")
+
+[node name="Panel" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-text = "Theme Name"
+
+[node name="ThemeName" type="Label" parent="Panel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.8, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "Название темы"
 horizontal_alignment = 1
+vertical_alignment = 1
 autowrap_mode = 2

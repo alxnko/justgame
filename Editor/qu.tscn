@@ -1,37 +1,65 @@
-[gd_scene load_steps=4 format=3 uid="uid://boal81d4ifrmd"]
+[gd_scene load_steps=5 format=3 uid="uid://boal81d4ifrmd"]
 
 [ext_resource type="Script" path="res://Editor/qu.gd" id="1_0vbkj"]
 [ext_resource type="LabelSettings" uid="uid://j6rttk2fl2ii" path="res://Theme/Text/20size.tres" id="1_h2xhx"]
 [ext_resource type="PackedScene" uid="uid://cvb0opc4eu48l" path="res://Editor/ans_text.tscn" id="2_63e2y"]
 
-[node name="Qu" type="VBoxContainer" node_paths=PackedStringArray("label")]
-custom_minimum_size = Vector2(980, 0)
-alignment = 1
+[node name="Qu" type="PanelContainer" node_paths=PackedStringArray("label")]
+custom_minimum_size = Vector2(0, 150)
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 150.0
+grow_horizontal = 2
+size_flags_horizontal = 3
 script = ExtResource("1_0vbkj")
-label = NodePath("QuInfo/Label")
+label = NodePath("Margin/VBox/QuInfo/Label")
 
-[node name="QuInfo" type="HBoxContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
+theme_override_constants/margin_left = 15
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 15
+theme_override_constants/margin_bottom = 10
 
-[node name="Label" type="Label" parent="QuInfo"]
+[node name="VBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-text = "Вопрос"
+theme_override_constants/separation = 10
+
+[node name="QuInfo" type="HBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="Label" type="Label" parent="Margin/VBox/QuInfo"]
+layout_mode = 2
+text = "ВОПРОС 1"
 label_settings = ExtResource("1_h2xhx")
 
-[node name="QuType" type="OptionButton" parent="QuInfo"]
+[node name="QuType" type="OptionButton" parent="Margin/VBox/QuInfo"]
+custom_minimum_size = Vector2(200, 35)
 layout_mode = 2
 item_count = 2
 selected = 0
-popup/item_0/text = "Без вариантов"
+popup/item_0/text = "Текст"
 popup/item_0/id = 0
-popup/item_1/text = "4 варинта"
+popup/item_1/text = "Варианты"
 popup/item_1/id = 1
 
-[node name="QuText" type="LineEdit" parent="."]
+[node name="Remove" type="Button" parent="Margin/VBox/QuInfo"]
+custom_minimum_size = Vector2(100, 35)
 layout_mode = 2
-placeholder_text = "Текст вопроса"
+size_flags_horizontal = 10
+theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
+text = "УДАЛИТЬ"
+flat = true
 
-[node name="AnsText" parent="." instance=ExtResource("2_63e2y")]
+[node name="QuText" type="LineEdit" parent="Margin/VBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+placeholder_text = "Введите текст вопроса здесь..."
+
+[node name="HSeparator" type="HSeparator" parent="Margin/VBox"]
 layout_mode = 2
 
-[connection signal="item_selected" from="QuInfo/QuType" to="." method="_on_QuType_selected"]
+[node name="AnsContainer" type="VBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3

@@ -13,34 +13,45 @@ extends Control
 @export var Good: ColorRect
 @export var Bad: ColorRect
 
-# Called when the node enters the scene tree for the first time.
 func _ready() -> void:
-	teamName.text = Game.teams[Game.teamans].name
-	themeName.text = Game.data[Game.themeint].name
-	quInt.text = str((Game.quint + 1) * 100)
-	quText.text = Game.qunow.text
-	ansText.text = Game.qunow.answer
+	if teamName and Game.teams.size() > Game.teamans:
+		teamName.text = Game.teams[Game.teamans].name
+	
+	if themeName and Game.data.size() > Game.themeint:
+		themeName.text = Game.data[Game.themeint].name
+		
+	if quInt:
+		quInt.text = str((Game.quint + 1) * 100)
+		
+	if quText and Game.qunow.has("text"):
+		quText.text = Game.qunow.text
+		
+	if ansText and Game.qunow.has("answer"):
+		ansText.text = Game.qunow.answer
+	
+	GlobalSettings.settings_updated.connect(_on_settings_updated)
+	_on_settings_updated()
 
-# Called every frame. 'delta' is the elapsed time since the previous frame.
-func _process(_delta: float) -> void:
-	pass
-
+func _on_settings_updated() -> void:
+	var bg = get_node_or_null("Background")
+	if bg: bg.color = GlobalSettings.bg_color
 
 func _on_ShowButton_down() -> void:
-	ansPanel.show()
-	showButton.hide()
-	trueFalse.show()
+	if ansPanel: ansPanel.show()
+	if showButton: showButton.hide()
+	if trueFalse: trueFalse.show()
 
 func _on_TrueButton_down() -> void:
-	Good.show()
+	if Good: Good.show()
 	await get_tree().create_timer(2).timeout
-	Game.next_qu(true)
+	if is_inside_tree():
+		Game.next_qu(true)
 
 func _on_FalseButton_down() -> void:
-	Bad.show()
+	if Bad: Bad.show()
 	await get_tree().create_timer(2).timeout
-	Game.next_qu(false)
-
+	if is_inside_tree():
+		Game.next_qu(false)
 
 func _on_back_pressed() -> void:
 	Game.close_qu()

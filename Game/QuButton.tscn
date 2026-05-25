@@ -1,9 +1,10 @@
-[gd_scene load_steps=2 format=3 uid="uid://dps8p6y5u1o7k"]
+[gd_scene load_steps=2 format=3 uid="uid://qu_button_unique"]
 
-[ext_resource type="Script" path="res://Game/QuButton.gd" id="1_x8y2j"]
+[ext_resource type="Script" path="res://Game/QuButton.gd" id="1_scsdf"]
 
 [node name="QuButton" type="Button"]
-custom_minimum_size = Vector2(111, 50)
-theme_override_font_sizes/font_size = 30
+custom_minimum_size = Vector2(0, 60)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
 text = "100"
-script = ExtResource("1_x8y2j")
+script = ExtResource("1_scsdf")

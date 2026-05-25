@@ -2,10 +2,9 @@
 
 [ext_resource type="Theme" uid="uid://c8kq27nnhlci8" path="res://Theme/UI.theme" id="1_afetk"]
 [ext_resource type="Script" path="res://Menu/Menu.gd" id="2_45gxj"]
-[ext_resource type="Script" path="res://Menu/Settings.gd" id="3_xrx7v"]
-[ext_resource type="PackedScene" uid="uid://cnpwcii6gyc4m" path="res://Other/SizeSettings.tscn" id="4_nv038"]
+[ext_resource type="PackedScene" uid="uid://global_header_unique" path="res://global/Header.tscn" id="3_header"]
 
-[node name="Menu" type="Control" node_paths=PackedStringArray("dataList", "teamCount", "scaleCount", "appName")]
+[node name="Menu" type="Control" node_paths=PackedStringArray("dataList", "teamCount", "appName")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,149 +13,124 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("1_afetk")
 script = ExtResource("2_45gxj")
-dataList = NodePath("CenterContainer/VBoxContainer/Data/dataList")
-teamCount = NodePath("CenterContainer/VBoxContainer/HBoxContainer2/TeamCount")
-scaleCount = NodePath("CenterContainer/VBoxContainer/HBoxContainer3/ScaleCount")
-appName = NodePath("CenterContainer/VBoxContainer/Label")
+dataList = NodePath("MainLayout/ContentArea/Center/MainCard/Content/Form/DataRow/dataList")
+teamCount = NodePath("MainLayout/ContentArea/Center/MainCard/Content/Form/TeamsRow/Value")
+appName = NodePath("MainLayout/ContentArea/Center/Title")
 
-[node name="CenterContainer" type="CenterContainer" parent="."]
+[node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -42.0
-offset_top = -29.0
-offset_right = 42.0
-offset_bottom = 29.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+color = Color(0.06, 0.08, 0.12, 1)
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
-layout_mode = 2
-theme = ExtResource("1_afetk")
+[node name="MainLayout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
 
-[node name="Label" type="Label" parent="CenterContainer/VBoxContainer"]
+[node name="Header" parent="MainLayout" instance=ExtResource("3_header")]
 layout_mode = 2
-text = "justgame"
+
+[node name="ContentArea" type="MarginContainer" parent="MainLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Center" type="VBoxContainer" parent="MainLayout/ContentArea"]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_override_constants/separation = 40
+
+[node name="Title" type="Label" parent="MainLayout/ContentArea/Center"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.95, 0.95, 1)
+theme_override_font_sizes/font_size = 72
+text = "JUST GAME"
 horizontal_alignment = 1
 
-[node name="Data" type="HBoxContainer" parent="CenterContainer/VBoxContainer"]
+[node name="MainCard" type="PanelContainer" parent="MainLayout/ContentArea/Center"]
+custom_minimum_size = Vector2(600, 0)
 layout_mode = 2
-alignment = 1
 
-[node name="Label" type="Label" parent="CenterContainer/VBoxContainer/Data"]
+[node name="Content" type="MarginContainer" parent="MainLayout/ContentArea/Center/MainCard"]
 layout_mode = 2
-text = "Данные:"
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 30
 
-[node name="dataList" type="OptionButton" parent="CenterContainer/VBoxContainer/Data"]
-custom_minimum_size = Vector2(162, 0)
+[node name="Form" type="VBoxContainer" parent="MainLayout/ContentArea/Center/MainCard/Content"]
 layout_mode = 2
-tooltip_text = "Данные"
-item_count = 1
-popup/item_0/text = "тест"
-popup/item_0/id = 0
+theme_override_constants/separation = 25
 
-[node name="HSplitContainer" type="HSplitContainer" parent="CenterContainer/VBoxContainer"]
+[node name="DataRow" type="HBoxContainer" parent="MainLayout/ContentArea/Center/MainCard/Content/Form"]
 layout_mode = 2
-collapsed = true
-dragger_visibility = 1
 
-[node name="ReloadDataButton" type="Button" parent="CenterContainer/VBoxContainer/HSplitContainer"]
-custom_minimum_size = Vector2(110, 0)
+[node name="Label" type="Label" parent="MainLayout/ContentArea/Center/MainCard/Content/Form/DataRow"]
+custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
-text = "Обновить"
-flat = true
+text = "КВИЗ:"
 
-[node name="EditorButton" type="Button" parent="CenterContainer/VBoxContainer/HSplitContainer"]
-custom_minimum_size = Vector2(110, 0)
+[node name="dataList" type="OptionButton" parent="MainLayout/ContentArea/Center/MainCard/Content/Form/DataRow"]
+custom_minimum_size = Vector2(0, 45)
 layout_mode = 2
-text = "Редактор"
-flat = true
+size_flags_horizontal = 3
 
-[node name="HBoxContainer2" type="HBoxContainer" parent="CenterContainer/VBoxContainer"]
+[node name="TeamsRow" type="HBoxContainer" parent="MainLayout/ContentArea/Center/MainCard/Content/Form"]
 layout_mode = 2
-alignment = 1
 
-[node name="Label3" type="Label" parent="CenterContainer/VBoxContainer/HBoxContainer2"]
+[node name="Label" type="Label" parent="MainLayout/ContentArea/Center/MainCard/Content/Form/TeamsRow"]
+custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
-text = "Команд:"
+text = "КОМАНД:"
 
-[node name="TeamSlider" type="HSlider" parent="CenterContainer/VBoxContainer/HBoxContainer2"]
-custom_minimum_size = Vector2(150, 26)
+[node name="Slider" type="HSlider" parent="MainLayout/ContentArea/Center/MainCard/Content/Form/TeamsRow"]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 min_value = 2.0
-max_value = 5.0
+max_value = 8.0
 value = 2.0
 rounded = true
 
-[node name="TeamCount" type="Label" parent="CenterContainer/VBoxContainer/HBoxContainer2"]
+[node name="Value" type="Label" parent="MainLayout/ContentArea/Center/MainCard/Content/Form/TeamsRow"]
+custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
 text = "2"
+horizontal_alignment = 2
 
-[node name="HBoxContainer3" type="HBoxContainer" parent="CenterContainer/VBoxContainer"]
+[node name="HSeparator" type="HSeparator" parent="MainLayout/ContentArea/Center/MainCard/Content/Form"]
 layout_mode = 2
-alignment = 1
 
-[node name="Label2" type="Label" parent="CenterContainer/VBoxContainer/HBoxContainer3"]
+[node name="Actions" type="VBoxContainer" parent="MainLayout/ContentArea/Center/MainCard/Content/Form"]
 layout_mode = 2
-text = "Масштаб:"
+theme_override_constants/separation = 15
 
-[node name="MinusScale" type="Button" parent="CenterContainer/VBoxContainer/HBoxContainer3"]
-custom_minimum_size = Vector2(30, 30)
+[node name="Play" type="Button" parent="MainLayout/ContentArea/Center/MainCard/Content/Form/Actions"]
+custom_minimum_size = Vector2(0, 65)
 layout_mode = 2
-text = "-"
+theme_override_font_sizes/font_size = 28
+text = "ИГРАТЬ"
 
-[node name="ScaleCount" type="Label" parent="CenterContainer/VBoxContainer/HBoxContainer3"]
-custom_minimum_size = Vector2(50, 0)
+[node name="Editor" type="Button" parent="MainLayout/ContentArea/Center/MainCard/Content/Form/Actions"]
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-text = "1"
-horizontal_alignment = 1
+text = "РЕДАКТОР"
 
-[node name="PlusScale" type="Button" parent="CenterContainer/VBoxContainer/HBoxContainer3"]
-custom_minimum_size = Vector2(30, 30)
+[node name="Quit" type="Button" parent="MainLayout/ContentArea/Center/MainCard/Content/Form/Actions"]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-text = "+"
+text = "ВЫХОД"
+flat = true
 
-[node name="PlayButton" type="Button" parent="CenterContainer/VBoxContainer"]
-layout_mode = 2
-text = "Играть"
-
-[node name="QuitButton" type="Button" parent="CenterContainer/VBoxContainer"]
-layout_mode = 2
-text = "Выход"
-
-[node name="Settings" type="HBoxContainer" parent="." node_paths=PackedStringArray("colorPicker")]
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -20.0
-offset_top = -40.0
-offset_right = 20.0
-grow_horizontal = 2
-grow_vertical = 0
-script = ExtResource("3_xrx7v")
-colorPicker = NodePath("ColorPickerButton")
-
-[node name="ColorPickerButton" type="ColorPickerButton" parent="Settings"]
-layout_mode = 2
-text = "Цвет фона"
-edit_alpha = false
-
-[node name="SizeSettings" parent="." instance=ExtResource("4_nv038")]
-layout_mode = 1
-offset_left = -108.0
-offset_bottom = 41.0
-
-[connection signal="button_down" from="CenterContainer/VBoxContainer/HSplitContainer/ReloadDataButton" to="." method="reloadDataList"]
-[connection signal="button_down" from="CenterContainer/VBoxContainer/HSplitContainer/EditorButton" to="." method="_on_EditorButton_down"]
-[connection signal="value_changed" from="CenterContainer/VBoxContainer/HBoxContainer2/TeamSlider" to="." method="_on_TeamSlider_value_changed"]
-[connection signal="button_down" from="CenterContainer/VBoxContainer/HBoxContainer3/MinusScale" to="." method="_on_MinusSclae_button_down"]
-[connection signal="button_down" from="CenterContainer/VBoxContainer/HBoxContainer3/PlusScale" to="." method="_on_PlusScale_button_down"]
-[connection signal="button_down" from="CenterContainer/VBoxContainer/PlayButton" to="." method="_on_PlayButton_down"]
-[connection signal="button_down" from="CenterContainer/VBoxContainer/QuitButton" to="." method="_on_QuitButton_down"]
-[connection signal="color_changed" from="Settings/ColorPickerButton" to="Settings" method="_on_color_picker_button_color_changed"]
+[connection signal="value_changed" from="MainLayout/ContentArea/Center/MainCard/Content/Form/TeamsRow/Slider" to="." method="_on_TeamSlider_value_changed"]
+[connection signal="pressed" from="MainLayout/ContentArea/Center/MainCard/Content/Form/Actions/Play" to="." method="_on_PlayButton_pressed"]
+[connection signal="pressed" from="MainLayout/ContentArea/Center/MainCard/Content/Form/Actions/Editor" to="." method="_on_EditorButton_pressed"]
+[connection signal="pressed" from="MainLayout/ContentArea/Center/MainCard/Content/Form/Actions/Quit" to="." method="_on_QuitButton_pressed"]

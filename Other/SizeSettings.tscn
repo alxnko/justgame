@@ -34,6 +34,6 @@ icon = ExtResource("1_1fhxc")
 icon_alignment = 1
 expand_icon = true
 
-[connection signal="button_down" from="HBox/MinusScale" to="." method="MinusSclae"]
-[connection signal="button_down" from="HBox/PlusScale" to="." method="PlusScale"]
-[connection signal="button_down" from="HBox/FullScreen" to="." method="FullScreen"]
+[connection signal="button_down" from="HBox/MinusScale" to="." method="minus_scale"]
+[connection signal="button_down" from="HBox/PlusScale" to="." method="plus_scale"]
+[connection signal="button_down" from="HBox/FullScreen" to="." method="full_screen"]

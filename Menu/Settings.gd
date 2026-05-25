@@ -1,32 +1,24 @@
-extends HBoxContainer
+extends Control
 
-@export var colorPicker: ColorPickerButton
+@export var color_picker: ColorPickerButton
 
-var data = {
-	"color" : {
-		"r" : 0,
-		"g" : 0,
-		"b" : 0
-	}
-}
+func _ready() -> void:
+	if not color_picker: color_picker = find_child("ColorPickerButton", true, false)
+	
+	if color_picker:
+		color_picker.color = GlobalSettings.bg_color
+		# Use direct connection for reliability
+		if color_picker.color_changed.is_connected(_on_color_changed):
+			color_picker.color_changed.disconnect(_on_color_changed)
+		color_picker.color_changed.connect(_on_color_changed)
+	
+	if GlobalSettings.settings_updated.is_connected(_on_global_settings_updated):
+		GlobalSettings.settings_updated.disconnect(_on_global_settings_updated)
+	GlobalSettings.settings_updated.connect(_on_global_settings_updated)
 
-# Called when the node enters the scene tree for the first time.
-func _ready():
-	data = Saves.loadSettings()
-	if data == {}:
-		colorPicker.color = RenderingServer.get_default_clear_color()
-	else:
-		RenderingServer.set_default_clear_color(Color(data.color.r,data.color.g,data.color.b))
-		colorPicker.color = Color(data.color.r,data.color.g,data.color.b)
+func _on_color_changed(color: Color) -> void:
+	GlobalSettings.set_bg_color(color)
 
-
-func _on_color_picker_button_color_changed(color):
-	RenderingServer.set_default_clear_color(color)
-	data = {
-		"color" : {
-			"r" : color.r,
-			"g" : color.g,
-			"b" : color.b
-		}
-	}
-	Saves.saveSettings(data)
+func _on_global_settings_updated() -> void:
+	if color_picker:
+		color_picker.color = GlobalSettings.bg_color

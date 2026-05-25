@@ -1,9 +1,9 @@
-[gd_scene load_steps=6 format=3 uid="uid://bv638cim5kv4h"]
+[gd_scene load_steps=5 format=3 uid="uid://bv638cim5kv4h"]
 
 [ext_resource type="Theme" uid="uid://c8kq27nnhlci8" path="res://Theme/UI.theme" id="1_30lwd"]
 [ext_resource type="Script" path="res://Game/Game.gd" id="1_m8265"]
-[ext_resource type="LabelSettings" uid="uid://j6rttk2fl2ii" path="res://Theme/Text/20size.tres" id="2_2cj1u"]
-[ext_resource type="PackedScene" uid="uid://cnpwcii6gyc4m" path="res://Other/SizeSettings.tscn" id="4_iwsyp"]
+[ext_resource type="PackedScene" uid="uid://global_header_unique" path="res://global/Header.tscn" id="2_header"]
+[ext_resource type="LabelSettings" uid="uid://j6rttk2fl2ii" path="res://Theme/Text/20size.tres" id="3_font"]
 
 [node name="Game" type="Control" node_paths=PackedStringArray("teamans", "game_board", "result")]
 layout_mode = 3
@@ -14,101 +14,117 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("1_30lwd")
 script = ExtResource("1_m8265")
-teamans = NodePath("Center/MainLayout/Game/Info/Team/Name")
-game_board = NodePath("Center/MainLayout/Game/GameBoard")
-result = NodePath("Center/MainLayout/Results")
+teamans = NodePath("MainLayout/Header")
+game_board = NodePath("MainLayout/ContentArea/Layout/Board/Scroll/GameBoard")
+result = NodePath("MainLayout/ContentArea/Layout/Sidebar/MainCard/Content/Results")
 
-[node name="Overlay" type="CanvasLayer" parent="."]
-layer = 10
-
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+color = Color(0.06, 0.08, 0.12, 1)
 
-[node name="MainLayout" type="HBoxContainer" parent="Center"]
+[node name="MainLayout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="Header" parent="MainLayout" instance=ExtResource("2_header")]
+layout_mode = 2
+
+[node name="ContentArea" type="MarginContainer" parent="MainLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="Layout" type="HBoxContainer" parent="MainLayout/ContentArea"]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="Game" type="VBoxContainer" parent="Center/MainLayout"]
+[node name="Sidebar" type="VBoxContainer" parent="MainLayout/ContentArea/Layout"]
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 20
 
-[node name="Info" type="HBoxContainer" parent="Center/MainLayout/Game"]
+[node name="MainCard" type="PanelContainer" parent="MainLayout/ContentArea/Layout/Sidebar"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Content" type="VBoxContainer" parent="MainLayout/ContentArea/Layout/Sidebar/MainCard"]
 layout_mode = 2
 theme_override_constants/separation = 15
 
-[node name="Team" type="HBoxContainer" parent="Center/MainLayout/Game/Info"]
+[node name="Margin" type="MarginContainer" parent="MainLayout/ContentArea/Layout/Sidebar/MainCard/Content"]
 layout_mode = 2
+theme_override_constants/margin_left = 15
+theme_override_constants/margin_top = 15
+theme_override_constants/margin_right = 15
 
-[node name="Label" type="Label" parent="Center/MainLayout/Game/Info/Team"]
+[node name="Title" type="Label" parent="MainLayout/ContentArea/Layout/Sidebar/MainCard/Content/Margin"]
 layout_mode = 2
-text = "Отвечает:"
-label_settings = ExtResource("2_2cj1u")
-vertical_alignment = 1
-
-[node name="Name" type="Label" parent="Center/MainLayout/Game/Info/Team"]
-layout_mode = 2
-text = "Команда 1"
-label_settings = ExtResource("2_2cj1u")
-vertical_alignment = 1
-
-[node name="Cont" type="HBoxContainer" parent="Center/MainLayout/Game/Info"]
-layout_mode = 2
-
-[node name="Label" type="Label" parent="Center/MainLayout/Game/Info/Cont"]
-layout_mode = 2
-size_flags_horizontal = 6
-text = "Выбор вопроса"
-label_settings = ExtResource("2_2cj1u")
+theme_override_font_sizes/font_size = 24
+text = "ТАБЛИЦА СЧЕТА"
 horizontal_alignment = 1
 
-[node name="End" type="Button" parent="Center/MainLayout/Game/Info"]
-custom_minimum_size = Vector2(150, 30)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Завершить"
-
-[node name="HBoxContainer" type="HBoxContainer" parent="Center/MainLayout/Game"]
+[node name="HSeparator" type="HSeparator" parent="MainLayout/ContentArea/Layout/Sidebar/MainCard/Content"]
 layout_mode = 2
 
-[node name="GameBoard" type="GridContainer" parent="Center/MainLayout/Game"]
+[node name="Results" type="VBoxContainer" parent="MainLayout/ContentArea/Layout/Sidebar/MainCard/Content"]
 layout_mode = 2
-theme_override_constants/h_separation = 10
-columns = 5
-
-[node name="Results" type="VBoxContainer" parent="Center/MainLayout"]
-layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 10
 
-[node name="Team1" type="VBoxContainer" parent="Center/MainLayout/Results"]
+[node name="Actions" type="PanelContainer" parent="MainLayout/ContentArea/Layout/Sidebar"]
 layout_mode = 2
 
-[node name="Name" type="Label" parent="Center/MainLayout/Results/Team1"]
+[node name="Margin" type="MarginContainer" parent="MainLayout/ContentArea/Layout/Sidebar/Actions"]
 layout_mode = 2
-text = "Команда 1"
+theme_override_constants/margin_left = 15
+theme_override_constants/margin_top = 15
+theme_override_constants/margin_right = 15
+theme_override_constants/margin_bottom = 15
 
-[node name="Score" type="Label" parent="Center/MainLayout/Results/Team1"]
+[node name="End" type="Button" parent="MainLayout/ContentArea/Layout/Sidebar/Actions/Margin"]
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-text = "0"
+theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
+text = "ЗАВЕРШИТЬ ИГРУ"
 
-[node name="Team2" type="VBoxContainer" parent="Center/MainLayout/Results"]
+[node name="Board" type="PanelContainer" parent="MainLayout/ContentArea/Layout"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Scroll" type="ScrollContainer" parent="MainLayout/ContentArea/Layout/Board"]
 layout_mode = 2
 
-[node name="Name" type="Label" parent="Center/MainLayout/Results/Team2"]
+[node name="Margin" type="MarginContainer" parent="MainLayout/ContentArea/Layout/Board/Scroll"]
 layout_mode = 2
-text = "Команда 2"
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
 
-[node name="Score" type="Label" parent="Center/MainLayout/Results/Team2"]
+[node name="GameBoard" type="GridContainer" parent="MainLayout/ContentArea/Layout/Board/Scroll/Margin"]
 layout_mode = 2
-text = "0"
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = 15
+theme_override_constants/v_separation = 15
+columns = 5
 
-[node name="SizeSettings" parent="." instance=ExtResource("4_iwsyp")]
-layout_mode = 1
-offset_left = -108.0
-offset_bottom = 41.0
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 10
 
-[connection signal="button_down" from="Center/MainLayout/Game/Info/End" to="." method="_on_EndButton_down"]
+[connection signal="pressed" from="MainLayout/ContentArea/Layout/Sidebar/Actions/Margin/End" to="." method="_on_EndButton_down"]

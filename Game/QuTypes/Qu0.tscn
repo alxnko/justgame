@@ -1,11 +1,10 @@
-[gd_scene load_steps=7 format=3 uid="uid://ta5kwwinemq7"]
+[gd_scene load_steps=6 format=3 uid="uid://ta5kwwinemq7"]
 
 [ext_resource type="Theme" uid="uid://c8kq27nnhlci8" path="res://Theme/UI.theme" id="1_cmybu"]
 [ext_resource type="LabelSettings" uid="uid://j6rttk2fl2ii" path="res://Theme/Text/20size.tres" id="1_f8qj1"]
 [ext_resource type="Script" path="res://Game/QuTypes/Qu0.gd" id="1_scsdf"]
 [ext_resource type="Texture2D" uid="uid://d0x7ibdjcxdqm" path="res://Theme/Images/Likes/like-button-icon.svg" id="3_8c2cn"]
 [ext_resource type="Texture2D" uid="uid://dnv2qfby13xer" path="res://Theme/Images/Likes/dislike-button-icon.svg" id="4_12vf8"]
-[ext_resource type="PackedScene" uid="uid://cnpwcii6gyc4m" path="res://Other/SizeSettings.tscn" id="5_hyk2f"]
 
 [node name="Qu" type="Control" node_paths=PackedStringArray("teamName", "themeName", "quInt", "quText", "ansText", "ansPanel", "showButton", "trueFalse", "Good", "Bad")]
 layout_mode = 3
@@ -19,30 +18,35 @@ script = ExtResource("1_scsdf")
 teamName = NodePath("Center/Layout/Info/Team")
 themeName = NodePath("Center/Layout/Info/Theme")
 quInt = NodePath("Center/Layout/Info/Qu")
-quText = NodePath("Center/Layout/Qu/MarginContainer/Text")
-ansText = NodePath("Center/Layout/Ans/MarginContainer/Text")
-ansPanel = NodePath("Center/Layout/Ans")
-showButton = NodePath("MarginContainer/ShowButton")
-trueFalse = NodePath("MarginContainer/TrueFalse")
-Good = NodePath("Good")
-Bad = NodePath("Bad")
+quText = NodePath("Center/Layout/QuCard/Margin/Text")
+ansText = NodePath("Center/Layout/AnsCard/Margin/Text")
+ansPanel = NodePath("Center/Layout/AnsCard")
+showButton = NodePath("Center/Layout/Actions/ShowButton")
+trueFalse = NodePath("Center/Layout/Actions/TrueFalse")
+Good = NodePath("Overlays/Good")
+Bad = NodePath("Overlays/Bad")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.08, 0.12, 1)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -20.0
-offset_top = -20.0
-offset_right = 20.0
-offset_bottom = 20.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Layout" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(800, 0)
 layout_mode = 2
+theme_override_constants/separation = 30
 
 [node name="Info" type="HBoxContainer" parent="Center/Layout"]
 layout_mode = 2
@@ -50,97 +54,113 @@ alignment = 1
 
 [node name="Team" type="Label" parent="Center/Layout/Info"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.8, 0.2, 1)
+theme_override_font_sizes/font_size = 24
 text = "Команда"
-label_settings = ExtResource("1_f8qj1")
 
-[node name="-" type="Label" parent="Center/Layout/Info"]
+[node name="Sep" type="Label" parent="Center/Layout/Info"]
 layout_mode = 2
-text = "-"
-label_settings = ExtResource("1_f8qj1")
+text = " • "
 
 [node name="Theme" type="Label" parent="Center/Layout/Info"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 24
 text = "Тема"
-label_settings = ExtResource("1_f8qj1")
 
-[node name="-2" type="Label" parent="Center/Layout/Info"]
+[node name="Sep2" type="Label" parent="Center/Layout/Info"]
 layout_mode = 2
-text = "-"
-label_settings = ExtResource("1_f8qj1")
+text = " • "
 
 [node name="Qu" type="Label" parent="Center/Layout/Info"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 24
 text = "Вопрос"
-label_settings = ExtResource("1_f8qj1")
 
-[node name="Qu" type="PanelContainer" parent="Center/Layout"]
-custom_minimum_size = Vector2(500, 150)
+[node name="QuCard" type="PanelContainer" parent="Center/Layout"]
+custom_minimum_size = Vector2(0, 200)
 layout_mode = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="Center/Layout/Qu"]
+[node name="Margin" type="MarginContainer" parent="Center/Layout/QuCard"]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 30
 
-[node name="Text" type="Label" parent="Center/Layout/Qu/MarginContainer"]
+[node name="Text" type="Label" parent="Center/Layout/QuCard/Margin"]
 layout_mode = 2
-text = "Вопросffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
-label_settings = ExtResource("1_f8qj1")
+theme_override_font_sizes/font_size = 32
+text = "ТЕКСТ ВОПРОСА"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Ans" type="PanelContainer" parent="Center/Layout"]
+[node name="AnsCard" type="PanelContainer" parent="Center/Layout"]
 visible = false
+custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="Center/Layout/Ans"]
+[node name="Margin" type="MarginContainer" parent="Center/Layout/AnsCard"]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
 
-[node name="Text" type="Label" parent="Center/Layout/Ans/MarginContainer"]
+[node name="Text" type="Label" parent="Center/Layout/AnsCard/Margin"]
 layout_mode = 2
-text = "Вопрос"
-label_settings = ExtResource("1_f8qj1")
+theme_override_colors/font_color = Color(0.2, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 28
+text = "ТЕКСТ ОТВЕТА"
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 3
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -223.0
-offset_top = -40.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 10
+[node name="Actions" type="CenterContainer" parent="Center/Layout"]
+layout_mode = 2
 
-[node name="TrueFalse" type="HBoxContainer" parent="MarginContainer"]
+[node name="TrueFalse" type="HBoxContainer" parent="Center/Layout/Actions"]
 visible = false
 layout_mode = 2
+theme_override_constants/separation = 20
 
-[node name="True" type="Button" parent="MarginContainer/TrueFalse"]
+[node name="True" type="Button" parent="Center/Layout/Actions/TrueFalse"]
+custom_minimum_size = Vector2(250, 60)
 layout_mode = 2
-text = "Правильно"
+text = "ПРАВИЛЬНО"
 
-[node name="False" type="Button" parent="MarginContainer/TrueFalse"]
+[node name="False" type="Button" parent="Center/Layout/Actions/TrueFalse"]
+custom_minimum_size = Vector2(250, 60)
 layout_mode = 2
-text = "Неправильно"
+text = "НЕПРАВИЛЬНО"
+flat = true
 
-[node name="ShowButton" type="Button" parent="MarginContainer"]
+[node name="ShowButton" type="Button" parent="Center/Layout/Actions"]
+custom_minimum_size = Vector2(300, 70)
 layout_mode = 2
-text = "Показать ответ"
+theme_override_font_sizes/font_size = 24
+text = "ПОКАЗАТЬ ОТВЕТ"
 
-[node name="Good" type="ColorRect" parent="."]
+[node name="Back" type="Button" parent="."]
+custom_minimum_size = Vector2(100, 45)
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 120.0
+offset_bottom = 65.0
+text = "НАЗАД"
+flat = true
+
+[node name="Overlays" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Good" type="ColorRect" parent="Overlays"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -148,24 +168,26 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.2, 0.658824, 0.403922, 1)
+color = Color(0.2, 0.65, 0.4, 0.9)
 
-[node name="TextureRect" type="TextureRect" parent="Good"]
+[node name="Icon" type="TextureRect" parent="Overlays/Good"]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -246.0
-offset_top = -246.0
-offset_right = 246.0
-offset_bottom = 246.0
+offset_left = -150.0
+offset_top = -150.0
+offset_right = 150.0
+offset_bottom = 150.0
 grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("3_8c2cn")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="Bad" type="ColorRect" parent="."]
+[node name="Bad" type="ColorRect" parent="Overlays"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -173,37 +195,26 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.956863, 0.262745, 0.211765, 1)
+color = Color(0.9, 0.25, 0.2, 0.9)
 
-[node name="TextureRect" type="TextureRect" parent="Bad"]
+[node name="Icon" type="TextureRect" parent="Overlays/Bad"]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -246.0
-offset_top = -246.0
-offset_right = 246.0
-offset_bottom = 246.0
+offset_left = -150.0
+offset_top = -150.0
+offset_right = 150.0
+offset_bottom = 150.0
 grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("4_12vf8")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="SizeSettings" parent="." instance=ExtResource("5_hyk2f")]
-layout_mode = 1
-offset_left = -108.0
-offset_bottom = 41.0
-
-[node name="Back" type="Button" parent="."]
-layout_mode = 0
-offset_left = 11.0
-offset_top = 11.0
-offset_right = 111.0
-offset_bottom = 41.0
-text = "Назад"
-
-[connection signal="button_down" from="MarginContainer/TrueFalse/True" to="." method="_on_TrueButton_down"]
-[connection signal="button_down" from="MarginContainer/TrueFalse/False" to="." method="_on_FalseButton_down"]
-[connection signal="button_down" from="MarginContainer/ShowButton" to="." method="_on_ShowButton_down"]
+[connection signal="pressed" from="Center/Layout/Actions/TrueFalse/True" to="." method="_on_TrueButton_down"]
+[connection signal="pressed" from="Center/Layout/Actions/TrueFalse/False" to="." method="_on_FalseButton_down"]
+[connection signal="pressed" from="Center/Layout/Actions/ShowButton" to="." method="_on_ShowButton_down"]
 [connection signal="pressed" from="Back" to="." method="_on_back_pressed"]

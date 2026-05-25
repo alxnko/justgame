@@ -3,48 +3,64 @@
 [ext_resource type="Script" path="res://Editor/theme.gd" id="1_e8lkg"]
 [ext_resource type="PackedScene" uid="uid://boal81d4ifrmd" path="res://Editor/qu.tscn" id="1_u1crv"]
 
-[node name="THEME1" type="ScrollContainer" node_paths=PackedStringArray("tname", "qu1", "qu2", "qu3", "qu4", "qu5")]
+[node name="Theme" type="PanelContainer" node_paths=PackedStringArray("tname", "qu_list")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 script = ExtResource("1_e8lkg")
-tname = NodePath("MarginContainer/VBoxContainer/Name")
-qu1 = NodePath("MarginContainer/VBoxContainer/Qu1")
-qu2 = NodePath("MarginContainer/VBoxContainer/Qu2")
-qu3 = NodePath("MarginContainer/VBoxContainer/Qu3")
-qu4 = NodePath("MarginContainer/VBoxContainer/Qu4")
-qu5 = NodePath("MarginContainer/VBoxContainer/Qu5")
+tname = NodePath("Margin/VBox/Toolbar/Name")
+qu_list = NodePath("Margin/VBox/Scroll/QuList")
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_top = 25
+theme_override_constants/margin_right = 25
+theme_override_constants/margin_bottom = 25
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Toolbar" type="HBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Label" type="Label" parent="Margin/VBox/Toolbar"]
+layout_mode = 2
+text = "НАЗВАНИЕ ТЕМЫ:"
+
+[node name="Name" type="LineEdit" parent="Margin/VBox/Toolbar"]
+custom_minimum_size = Vector2(0, 45)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Введите название здесь..."
+
+[node name="AddQu" type="Button" parent="Margin/VBox/Toolbar"]
+custom_minimum_size = Vector2(200, 45)
+layout_mode = 2
+text = "+ ДОБАВИТЬ ВОПРОС"
+
+[node name="RemoveTheme" type="Button" parent="Margin/VBox/Toolbar"]
+custom_minimum_size = Vector2(150, 45)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
+text = "УДАЛИТЬ ТЕМУ"
+flat = true
+
+[node name="HSeparator" type="HSeparator" parent="Margin/VBox"]
 layout_mode = 2
 
-[node name="Name" type="LineEdit" parent="MarginContainer/VBoxContainer"]
-custom_minimum_size = Vector2(500, 40)
+[node name="Scroll" type="ScrollContainer" parent="Margin/VBox"]
 layout_mode = 2
-size_flags_horizontal = 4
-placeholder_text = "Название темы"
-alignment = 1
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
-[node name="Qu1" parent="MarginContainer/VBoxContainer" instance=ExtResource("1_u1crv")]
+[node name="QuList" type="VBoxContainer" parent="Margin/VBox/Scroll"]
 layout_mode = 2
-labelText = "Вопрос 1"
-
-[node name="Qu2" parent="MarginContainer/VBoxContainer" instance=ExtResource("1_u1crv")]
-layout_mode = 2
-labelText = "Вопрос 2"
-
-[node name="Qu3" parent="MarginContainer/VBoxContainer" instance=ExtResource("1_u1crv")]
-layout_mode = 2
-labelText = "Вопрос 3"
-
-[node name="Qu4" parent="MarginContainer/VBoxContainer" instance=ExtResource("1_u1crv")]
-layout_mode = 2
-labelText = "Вопрос 4"
-
-[node name="Qu5" parent="MarginContainer/VBoxContainer" instance=ExtResource("1_u1crv")]
-layout_mode = 2
-labelText = "Вопрос 5"
+size_flags_horizontal = 3
+theme_override_constants/separation = 15
