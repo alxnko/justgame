@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://c6j2y1p3k8m7n"]
+
+[node name="ThemeColumn" type="VBoxContainer"]
+offset_right = 40.0
+offset_bottom = 40.0
+theme_override_constants/separation = 5
+
+[node name="ThemeName" type="Label" parent="."]
+layout_mode = 2
+text = "Theme Name"
+horizontal_alignment = 1
+autowrap_mode = 2
