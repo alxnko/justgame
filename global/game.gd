@@ -3,7 +3,7 @@ extends Node
 signal score_updated(team_idx: int, new_score: int)
 signal game_started
 
-var TeamCount: int = 2
+var team_count: int = 2
 var data: Array = [] # Array of Themes (Dictionaries: {"name": string, "questions": Array})
 var teams: Array = [] # Array of Team Dictionaries: {"name": string, "score": int}
 
@@ -15,13 +15,13 @@ var quint: int = 0
 var total_qu_count: int = 0
 
 
-func openGame(datac: Variant, teamc: int) -> void:
-	resetGame()
-	TeamCount = teamc
+func open_game(datac: Variant, teamc: int) -> void:
+	reset_game()
+	team_count = teamc
 	if datac == 'demo' or datac == 'тест':
 		data = DefaultData.get_demo_data()
 	else:
-		data = Saves.Load(datac)
+		data = Saves.load_data(datac)
 	
 	for i in range(teamc):
 		teams.append({
@@ -36,14 +36,14 @@ func openGame(datac: Variant, teamc: int) -> void:
 	game_started.emit()
 	get_tree().change_scene_to_file("res://Game/Teams.tscn")
 
-func Back() -> void:
-	resetGame()
+func back() -> void:
+	reset_game()
 	get_tree().change_scene_to_file("res://Menu/Menu.tscn")
 
-func startGame() -> void:
+func start_game() -> void:
 	get_tree().change_scene_to_file("res://Game/Game.tscn")
 
-func openQu(qtheme: int, qu: int) -> void:
+func open_qu(qtheme: int, qu: int) -> void:
 	if qtheme < 0 or qtheme >= data.size():
 		push_error("Invalid qtheme index: ", qtheme)
 		return
@@ -56,27 +56,47 @@ func openQu(qtheme: int, qu: int) -> void:
 	qunow = data[qtheme].questions[qu]
 	answered[Vector2i(qtheme, qu)] = -1
 	
+	var qu_scene_path: String = ""
 	match qunow.type:
-		0: get_tree().change_scene_to_file("res://Game/QuTypes/Qu0.tscn")
-		1: get_tree().change_scene_to_file("res://Game/QuTypes/Qu1.tscn")
+		0: qu_scene_path = "res://Game/QuTypes/Qu0.tscn"
+		1: qu_scene_path = "res://Game/QuTypes/Qu1.tscn"
+	
+	if qu_scene_path != "":
+		var qu_scene = load(qu_scene_path).instantiate()
+		var overlay = get_tree().current_scene.get_node_or_null("Overlay")
+		if overlay:
+			overlay.add_child(qu_scene)
+		else:
+			push_error("Overlay node not found in current scene!")
 
-func nextQu(is_correct: bool) -> void:
+func close_qu() -> void:
+	var overlay = get_tree().current_scene.get_node_or_null("Overlay")
+	if overlay:
+		for child in overlay.get_children():
+			child.queue_free()
+	
+	if get_tree().current_scene.has_method("load_data"):
+		get_tree().current_scene.load_data()
+
+func next_qu(is_correct: bool) -> void:
 	if(is_correct): 
 		teams[teamans].score += (quint + 1) * 100
 		score_updated.emit(teamans, teams[teamans].score)
 		answered[Vector2i(themeint, quint)] = teamans
 	
-	if teamans+1 < TeamCount: teamans += 1 
+	if teamans+1 < team_count: teamans += 1 
 	else: teamans = 0
 	
-	if answered.size() >= total_qu_count: endGame()
-	else: get_tree().change_scene_to_file("res://Game/Game.tscn")
+	if answered.size() >= total_qu_count: 
+		end_game()
+	else:
+		close_qu()
 
-func endGame() -> void:
+func end_game() -> void:
 	get_tree().change_scene_to_file("res://Game/Result.tscn")
 
-func resetGame() -> void:
-	TeamCount = 2
+func reset_game() -> void:
+	team_count = 2
 	data = []
 	teams = []
 	qunow = {}

@@ -14,29 +14,33 @@ extends Control
 @export var Bad: ColorRect
 
 # Called when the node enters the scene tree for the first time.
-func _ready():
+func _ready() -> void:
 	teamName.text = Game.teams[Game.teamans].name
-	themeName.text = Game.data[Game.themeint][0]
-	quInt.text = str(Game.quint)+"00"
+	themeName.text = Game.data[Game.themeint].name
+	quInt.text = str((Game.quint + 1) * 100)
 	quText.text = Game.qunow.text
 	ansText.text = Game.qunow.answer
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
-func _process(delta):
+func _process(_delta: float) -> void:
 	pass
 
 
-func _on_ShowButton_down():
+func _on_ShowButton_down() -> void:
 	ansPanel.show()
 	showButton.hide()
 	trueFalse.show()
 
-func _on_TrueButton_down():
+func _on_TrueButton_down() -> void:
 	Good.show()
 	await get_tree().create_timer(2).timeout
-	Game.nextQu(true)
+	Game.next_qu(true)
 
-func _on_FalseButton_down():
+func _on_FalseButton_down() -> void:
 	Bad.show()
 	await get_tree().create_timer(2).timeout
-	Game.nextQu(false)
+	Game.next_qu(false)
+
+
+func _on_back_pressed() -> void:
+	Game.close_qu()

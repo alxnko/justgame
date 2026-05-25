@@ -18,6 +18,9 @@ teamans = NodePath("Center/MainLayout/Game/Info/Team/Name")
 game_board = NodePath("Center/MainLayout/Game/GameBoard")
 result = NodePath("Center/MainLayout/Results")
 
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 10
+
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15

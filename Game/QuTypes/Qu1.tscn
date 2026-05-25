@@ -177,7 +177,16 @@ layout_mode = 1
 offset_left = -108.0
 offset_bottom = 41.0
 
+[node name="Back" type="Button" parent="."]
+layout_mode = 0
+offset_left = 11.0
+offset_top = 11.0
+offset_right = 111.0
+offset_bottom = 41.0
+text = "Назад"
+
 [connection signal="button_down" from="Center/Layout/GridContainer/Option1" to="Center/Layout/GridContainer/Option1" method="_on_button_down"]
 [connection signal="button_down" from="Center/Layout/GridContainer/Option2" to="Center/Layout/GridContainer/Option2" method="_on_button_down"]
 [connection signal="button_down" from="Center/Layout/GridContainer/Option3" to="Center/Layout/GridContainer/Option3" method="_on_button_down"]
 [connection signal="button_down" from="Center/Layout/GridContainer/Option4" to="Center/Layout/GridContainer/Option4" method="_on_button_down"]
+[connection signal="pressed" from="Back" to="." method="_on_back_pressed"]
