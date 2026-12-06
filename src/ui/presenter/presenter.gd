@@ -26,6 +26,8 @@ enum StageMode {
 var _palette: DesignPalette = DesignPalette.dark_palette()
 var _host_screen: int = -1
 var _stage_mode: StageMode = StageMode.IDLE
+var _bg_image: TextureRect = null
+var _bg_dim: ColorRect = null
 var _session: GameSession = null
 var _sync_scheduled: bool = false
 
@@ -87,6 +89,7 @@ func _ready() -> void:
 	if not resized.is_connected(_on_root_resized):
 		resized.connect(_on_root_resized)
 	_apply_outer_layout()
+	_build_background_layers()
 	sync_from_state()
 
 
@@ -146,14 +149,20 @@ func sync_from_state() -> void:
 	## Derive the stage from the game state alone, never from the operator's
 	## current screen: the audience window can be opened at any moment (menu,
 	## board, an already revealed question, results) and must show the truth.
-	var question_active: bool = (
+	## A resolved choice must stay visible (with its green/red highlight) until
+	## the host actually leaves the question screen, so answered cells are not
+	## the trigger here - the operator screen is.
+	var host_on_question: bool = _host_screen == SCREEN_QUESTION
+	var unanswered_question: bool = (
 		current != null
 		and not session.is_answered(session.current_theme_index, session.current_question_index)
 	)
-	if session.is_finished():
+	## Early finish leaves the session unfinished by design, so the operator
+	## screen decides: results are shown whenever the host is on results.
+	if session.is_finished() or _host_screen == SCREEN_RESULTS:
 		_clear_active_question()
 		_render_results(session)
-	elif question_active and _active_question != null:
+	elif _active_question != null and (host_on_question or unanswered_question):
 		_render_question(session)
 	else:
 		_clear_active_question()
@@ -650,3 +659,41 @@ func _points_word(score: int) -> String:
 	if mod10 >= 2 and mod10 <= 4:
 		return "очка"
 	return "очков"
+
+## The audience screen mirrors the operator's custom background image so the
+## projector does not look different from the host machine.
+func _build_background_layers() -> void:
+	if _bg_image != null and is_instance_valid(_bg_image):
+		return
+	_bg_image = TextureRect.new()
+	_bg_image.name = "CustomBackground"
+	_bg_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_bg_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_bg_image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_bg_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bg_image.visible = false
+	add_child(_bg_image)
+	_bg_image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	_bg_dim = ColorRect.new()
+	_bg_dim.name = "CustomBackgroundDim"
+	_bg_dim.color = Color(0.0, 0.0, 0.0, 0.0)
+	_bg_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bg_dim.visible = false
+	add_child(_bg_dim)
+	_bg_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	## Above the flat backdrop, below every page.
+	move_child(_bg_image, 1)
+	move_child(_bg_dim, 2)
+
+
+func set_background(texture: Texture2D, dim: float) -> void:
+	_build_background_layers()
+	if _bg_image == null or not is_instance_valid(_bg_image):
+		return
+	_bg_image.texture = texture
+	_bg_image.visible = texture != null
+	if _bg_dim != null and is_instance_valid(_bg_dim):
+		_bg_dim.visible = texture != null
+		_bg_dim.color = Color(0.0, 0.0, 0.0, clampf(dim, 0.0, 0.85))

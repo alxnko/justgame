@@ -362,7 +362,14 @@ func set_presenter_enabled(enabled: bool) -> void:
 
 
 func toggle_presenter() -> void:
-	set_presenter_enabled(not settings.presenter_enabled)
+	## Base the toggle on what is actually on screen: the window can be opened
+	## automatically without flipping presenter_enabled, and F10 must close it
+	## on the first press.
+	var open_now := false
+	if presenter_service != null and is_instance_valid(presenter_service):
+		if presenter_service.has_method("is_open"):
+			open_now = bool(presenter_service.call("is_open"))
+	set_presenter_enabled(not open_now)
 
 
 func set_presenter_screen(screen_index: int) -> void:

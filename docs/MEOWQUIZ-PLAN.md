@@ -1,0 +1,147 @@
+# MeowQuiz Web Plan (operator + audience in a browser)
+
+Status ledger for the next app. Nothing here is implemented yet; this file is the
+contract so the work cannot be lost between sessions. Update it as tasks close.
+
+## 1. Decision log
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Rebranding now or during review? | **Not now.** Close the Godot branch as `justgame` and tag it. Apply the new brand in the new app. | Renaming strings mid-fix mixes two unrelated changes in one diff and makes the review worthless. The Godot build stays a working backup. |
+| Rebrand in Godot later? | Optional, ~30 minutes: app title, window title, splash, icon, menu eyebrow, `alxnko.dev` footer. | Cheap, but only worth doing if the Godot build will be shown. |
+| Name | **MeowQuiz** (`quiz.alxnko.dev`), with the interface staying serious. | Fits the Meowerse family next to `Meowsenger`; needs no explanation in English or Russian. |
+| Stack for the web app | **Tauri 2 + React + TypeScript + Vite + Tailwind**, Playwright for E2E. | Multi-window presenter, ~10 MB binary, real Playwright coverage, free web build on `alxnko.dev`. |
+| Data model | Reuse the Godot schema verbatim: compact Schema 2 JSON, `[[img:<file>\|s\|m\|l]]` tokens, `.justquiz` ZIP, portable `data/`. | The expensive design work is engine-agnostic; a rewrite must not redesign it. |
+
+## 2. Two tabs, one game (the core question)
+
+**Yes — two browser tabs can share one game with no server, and this is the
+default design.**
+
+`BroadcastChannel` is a same-origin message bus available in every modern
+browser. The operator tab is authoritative; the audience tab is a read-only
+replica.
+
+```text
+operator tab ──BroadcastChannel("meowquiz-session")──▶ audience tab
+      │                                                    │
+      └── owns state, scores, reveal, navigation            └── renders only
+```
+
+Message protocol (versioned, sequence-numbered):
+
+| Message | Direction | Payload |
+| --- | --- | --- |
+| `hello` | viewer → host | protocol version, wants snapshot |
+| `snapshot` | host → viewer | full serialized session + stage + reveal flags |
+| `patch` | host → viewer | `{seq, stage, themeIndex, questionIndex, reveal, picked, scores}` |
+| `bye` | either | tab closing |
+
+Rules that make it robust:
+
+1. **Host is the single source of truth.** The viewer never mutates; it only
+   renders patches. A viewer that reconnects asks for `snapshot`.
+2. **Monotonic `seq`.** A viewer drops out-of-order patches, so a slow tab can
+   never show a stale question after a newer one.
+3. **Reveal is an explicit field**, never inferred: players see the answer only
+   when the host sets `reveal=true`, exactly like the Godot presenter.
+4. **Fallbacks, in order:** `BroadcastChannel` → `SharedWorker` (single shared
+   state, no duplicate host) → `localStorage` `storage` events. All are
+   same-origin and server-free.
+5. **Across devices** (phone as buzzer, second laptop as display) needs a relay:
+   a tiny WebSocket service, or WebRTC with manual signalling. Out of scope for
+   v1; keep the protocol transport-agnostic so it can be added later.
+
+### Getting the audience onto the second screen
+
+Browsers cannot move a window to another display on their own. The honest flow:
+
+1. Operator clicks **«Открыть экран зрителей»** → `window.open('/viewer', ...)`.
+   This must be inside the click handler, or the popup is blocked.
+2. The viewer window calls `document.documentElement.requestFullscreen()` after
+   its own user gesture (a big "На весь экран" button) — fullscreen without a
+   gesture is rejected by every browser.
+3. Where the **Window Management API** exists (`getScreenDetails()`), offer a
+   screen picker and position the window on the chosen display automatically.
+   Where it does not, show "перетащите окно на второй экран и нажмите F11".
+4. Remember the choice in `settings`, but never auto-fullscreen without a
+   gesture — a browser will simply ignore it.
+
+In Tauri the same code runs in a `WebviewWindow`, where `availableMonitors()` and
+`setFullscreen()` are native, so the desktop build gets true fullscreen on a
+chosen monitor with no gesture limitation. One React app, two shells.
+
+## 3. Task ledger
+
+### Phase 0 — close the Godot branch (in progress)
+
+| Task | Status |
+| --- | --- |
+| Fix dual-mode host controls, verdict text, presenter retention/results, cancel-on-back, monitor re-placement, F10 state | done |
+| Promote temporary probes into `tools/verify_app.tscn` (29 assertions) and wire into `tools/gate.ps1` (11 suites) | done |
+| Independent review findings closed | done |
+| Final gate + rebuild `build/justgame.exe` + push | in progress |
+| Tag `v1.0-godot`, keep as reference build | open |
+
+### Phase 1 — scaffold (MeowQuiz)
+
+| Task | Acceptance |
+| --- | --- |
+| `pnpm create tauri-app` (React + TS), Tailwind, ESLint, Vitest, Playwright | `pnpm dev`, `pnpm test`, `pnpm e2e` all run |
+| Port `docs/DESIGN.md` tokens to CSS custom properties + Tailwind theme | light/dark switch, contrast checks pass |
+| Port `DesignPalette`/`DesignTokens` equivalents | no hardcoded colours outside the token file |
+| App shell, routing, settings store (Zustand), i18n-ready Russian copy | menu renders |
+
+### Phase 2 — data layer (port, do not redesign)
+
+| Task | Acceptance |
+| --- | --- |
+| Schema 2 models + validation + legacy importer | Godot-exported quizzes load unchanged |
+| Portable `data/` folder (Tauri) + File System Access fallback (web: IndexedDB) | copy folder to another PC, quizzes and images survive |
+| Inline image grammar `[[img:file\|s\|m\|l]]` + renderer | tokens in question, answer and every option |
+| Media import: downscale ≤2560, WebP, SHA-256 dedupe | same image imported twice yields one file |
+| `.justquiz` export/import (zip, zip-slip rejection) | round-trip preserves bytes |
+| Session snapshot + continue game | restart resumes the same board |
+
+### Phase 3 — gameplay
+
+| Task | Acceptance |
+| --- | --- |
+| Board 1–10 × 1–10, ragged, scoring 100–1000 | same rules as Godot, covered by unit tests |
+| Question screen: text + choice, host verdict, reveal gate | reveal only on host action |
+| Results with ties, replay | ranking matches core tests |
+| Undo, host score adjust, early finish | each covered by a test |
+
+### Phase 4 — presenter
+
+| Task | Acceptance |
+| --- | --- |
+| `BroadcastChannel` host/viewer, snapshot + patch + seq | viewer reconstructs state after reload |
+| Viewer tab: board, question, options, scores, results | no host controls, no answer before reveal |
+| Second-screen flow (popup + gesture fullscreen + screen picker where supported) | documented fallback when unsupported |
+| Playwright: two pages, host drives, viewer asserts | including "open viewer mid-question after reveal" |
+
+### Phase 5 — polish and release
+
+| Task | Acceptance |
+| --- | --- |
+| Playwright visual snapshots at 1280×720 and 1920×1080 | stable baselines in CI |
+| Accessibility pass (focus, contrast, keyboard) | axe clean, no keyboard traps |
+| Rebranding: name, icon, splash, `alxnko.dev` footer, domain | brand consistent, UI still serious |
+| Windows build + web deploy | installer and `quiz.alxnko.dev` live |
+
+## 4. What carries over unchanged
+
+- `docs/DESIGN.md` (Quiet Stage) — palette, type scale, spacing, component rules.
+- `docs/MEDIA.md` — media pipeline, bundle format, security rules.
+- `docs/SAVE_FORMAT.md` — schema 2, migration matrix.
+- The scoring rules and every bug fixed in this rewrite (double scoring, cell
+  locking, duplicate names, case-insensitive ids, atomic writes).
+- The gate philosophy: a claim is not evidence; tests must fail when the product
+  is broken.
+
+## 5. Explicit non-goals for v1
+
+Accounts, cloud sync, realtime multiplayer across the internet, audio, and
+localisation beyond Russian. Each adds surface area without serving a host with
+a laptop and a projector.

@@ -56,6 +56,7 @@ function Script-Args {
 $suites = @()
 if (-not $Quick) {
     $suites += New-Suite "ui_smoke" @("--headless", "--path", $root, "res://tools/ui_smoke.tscn") "UI Smoke Summary"
+    $suites += New-Suite "app" @("--headless", "--path", $root, "res://tools/verify_app.tscn") "App Summary"
     $suites += New-Suite "media" (Script-Args "verify_media") "=== Summary"
     $suites += New-Suite "media_e2e" (Script-Args "verify_media_e2e") "=== Summary"
 }

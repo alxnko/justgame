@@ -63,9 +63,6 @@ func _ready() -> void:
 	_correct_button.pressed.connect(_on_text_judged.bind(true))
 	_wrong_button.pressed.connect(_on_text_judged.bind(false))
 	_continue_button.pressed.connect(_proceed)
-	var app_node: Node = get_node_or_null("/root/App")
-	if app_node != null and app_node.has_signal("presenter_toggle_requested"):
-		app_node.connect("presenter_toggle_requested", _apply_host_mode)
 	_question_view.image_clicked.connect(_on_inline_image_clicked)
 	_answer_view.image_clicked.connect(_on_inline_image_clicked)
 
@@ -258,6 +255,8 @@ func _populate_contents() -> void:
 			HORIZONTAL_ALIGNMENT_CENTER,
 			true
 		)
+		## The verdict button must name this row's value, not a fixed 100.
+		_correct_button.text = "Верно +%d" % _value
 
 
 func _build_choice_cards(loader: Callable) -> void:
@@ -332,50 +331,16 @@ func _apply_host_mode() -> void:
 	_back_button.visible = _host_mode
 	if _question == null:
 		return
-	var dual := _is_dual_mode()
 	if _question.is_choice():
-		if dual:
-			## Operator mode: the audience window shows the cards, the host only
-			## registers the outcome, so the same question is not duplicated here.
-			_choice_section.visible = false
-			_revealed = true
-			_answer_panel.visible = true
-			_answer_view.set_content(
-				_quiz_id,
-				"Правильный ответ: %s" % _question.options[_question.correct_index],
-				RichContentView.SlotKind.ANSWER,
-				22
-			)
-			_reveal_button.visible = false
-			_judge_row.visible = _host_mode and not _resolved
-			_correct_button.disabled = _resolved
-			_wrong_button.disabled = _resolved
-			_feedback_label.visible = false
-			return
-		_choice_section.visible = true
 		for card in _choice_cards:
 			card.set_interactive(_host_mode and not _resolved)
 		_refresh_choice_footer()
 	else:
-		_reveal_button.visible = _host_mode and not dual and not _revealed and not _resolved
-		_answer_panel.visible = _revealed or dual
-		if dual:
-			_revealed = true
+		_reveal_button.visible = _host_mode and not _revealed and not _resolved
+		_answer_panel.visible = _revealed
 		_judge_row.visible = _host_mode and _revealed and not _resolved
 		_correct_button.disabled = _resolved
 		_wrong_button.disabled = _resolved
-
-
-## True while the audience window is open: the operator should show controls
-## and the correct answer, not a second copy of the player presentation.
-func _is_dual_mode() -> bool:
-	var app: Node = get_node_or_null("/root/App")
-	if app == null:
-		return false
-	var service: Node = app.get("presenter_service") as Node
-	if service == null or not is_instance_valid(service):
-		return false
-	return service.has_method("is_open") and bool(service.call("is_open"))
 
 
 func _on_text_judged(correct: bool) -> void:
@@ -520,4 +485,7 @@ func _on_back_pressed() -> void:
 	if _resolved:
 		_proceed()
 		return
+	## Leaving without resolving must close the question in the model too, or the
+	## audience window keeps showing a question the board already left.
+	GameState.cancel_question()
 	App.goto_board()

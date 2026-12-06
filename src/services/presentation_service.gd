@@ -74,6 +74,7 @@ func open(screen_index: int = AppSettings.DEFAULT_PRESENTER_SCREEN, fullscreen: 
 	_read_app_palette()
 	_apply_window_placement()
 	_presenter.set_host_screen(_host_screen)
+	_apply_background()
 	_window.visible = true
 	## The presenter scene may not be ready yet (opened mid-question), so sync
 	## once more after it has entered the tree.
@@ -125,6 +126,7 @@ func _ensure_window() -> void:
 	_window.add_child(_presenter)
 	_presenter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_presenter.set_host_screen(_host_screen)
+	_apply_background()
 	_apply_palette()
 
 
@@ -251,6 +253,11 @@ func _on_display_tick() -> void:
 	if screens == _last_screen_count:
 		return
 	_last_screen_count = screens
+	## Re-place an open window first: a full-screen borderless window on a
+	## removed monitor must become a preview, and a preview must full-screen a
+	## newly connected one.
+	if is_open():
+		_apply_window_placement()
 	if screens > 1:
 		if _session_active():
 			_auto_open_if_needed()
@@ -289,6 +296,7 @@ func _on_app_settings_changed() -> void:
 		_requested_screen = settings.presenter_screen
 		_requested_fullscreen = settings.presenter_fullscreen
 	_apply_window_placement()
+	_apply_background()
 	sync_from_state()
 
 
@@ -310,10 +318,11 @@ func _on_window_close_requested() -> void:
 
 
 func _read_app_screen() -> void:
-	## The operator's current screen is an App.Screen enum, not a monitor index
-	## and not the audience stage. The presenter derives its stage from
-	## GameState instead, so nothing is read from App here.
-	_host_screen = -1
+	## App.Screen values intentionally match the presenter stage constants
+	## (BOARD=2, QUESTION=3, RESULTS=4), so the operator screen tells the
+	## audience view which stage to show when it is opened mid-game.
+	if _app != null and _app.has_method("get_active_screen"):
+		_host_screen = int(_app.call("get_active_screen"))
 
 
 func _read_app_scale() -> void:
@@ -347,6 +356,20 @@ func _read_app_palette() -> void:
 	_apply_palette()
 
 
+func _apply_background() -> void:
+	if _presenter == null or not is_instance_valid(_presenter):
+		return
+	if not _presenter.has_method("set_background"):
+		return
+	var settings: AppSettings = _app_settings()
+	var texture: Texture2D = null
+	var dim := 0.5
+	if settings != null and not settings.background_image.strip_edges().is_empty():
+		var saves: Node = get_node_or_null("/root/Saves")
+		if saves != null and saves.has_method("load_background_texture"):
+			texture = saves.call("load_background_texture", settings.background_image) as Texture2D
+		dim = maxf(settings.background_dim, 0.5)
+	_presenter.call("set_background", texture, dim)
 func _apply_palette() -> void:
 	if _window != null and is_instance_valid(_window):
 		_window.theme = ThemeFactory.build(_palette)
