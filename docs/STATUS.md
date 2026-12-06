@@ -103,19 +103,25 @@ running), **open** (known, not started), **blocked** (needs something external).
 
 | Slice | Model | Owns |
 | --- | --- | --- |
-| board | deepseek-v4.1-flash | `src/ui/screens/board` |
-| results | subq-savant-1.4-free | `src/ui/screens/results` |
-| editor | glm-5.3 | `src/ui/screens/editor` |
-| presenter | kimi-k3.1-pro | `src/services/presentation_service.gd`, `src/ui/presenter/**` |
-| UI/UX verdict | deepseek-v4-pro | read-only audit + design v2 backlog |
+| results + menu fit polish | deepseek-v4.1-flash | `src/ui/screens/results`, `src/ui/screens/menu` |
 
-## Open integration work (mine, after the slices return)
+## Merged slices (this wave)
 
-1. Wire `PresentationService` into `App`: `F10` toggle, settings dialog controls, presenter fullscreen/screen selection, close on quit.
-2. Verify the settings dialog live: theme mode, accent, opacity, background image, presenter options, window memory, drag-and-drop.
-3. Re-run every suite plus a visual pass on the merged screens; fix blockers before the design v2 polish.
-4. Reconcile the smoke harness with lazy editor tabs and any presenter preview window.
-5. Final independent review, then mark PR #2 ready.
+Question, menu, team setup, board, results, editor, presenter and the real demo
+quiz are integrated and verified. The independent UI/UX audit produced a
+blocker list; the fixed items so far: invisible turn chip, 90px team inputs,
+10x10 board scrolling at 1280x720, Russian plural in the menu, and placeholder
+demo content.
+
+## Open integration work (mine)
+
+1. Verify the presenter against a live session in the merged tree (`F10`, screen
+   choice, fullscreen, reveal gating, single-monitor preview) and check the
+   settings dialog controls end to end.
+2. Visual pass on the merged screens at three resolutions with screenshots;
+   fix what the geometry gate cannot see.
+3. Reconcile the smoke harness with lazy editor tabs and the presenter preview.
+4. Final independent review, then mark PR #2 ready.
 
 ## Merge plan
 
