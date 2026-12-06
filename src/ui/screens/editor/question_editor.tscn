@@ -1,0 +1,308 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/ui/screens/editor/question_editor.gd" id="1_qedit"]
+[ext_resource type="Script" path="res://src/ui/components/rich_content_view.gd" id="2_rcv"]
+[ext_resource type="Texture2D" path="res://assets/icons/image.svg" id="3_image"]
+[ext_resource type="Texture2D" path="res://assets/icons/x.svg" id="4_x"]
+
+[node name="QuestionEditor" type="PanelContainer"]
+theme_type_variation = &"SoftPanel"
+script = ExtResource("1_qedit")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderLabel" type="Label" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ValueLabel"
+text = "Вопрос 1 · 100"
+vertical_alignment = 1
+
+[node name="Spacer" type="Control" parent="Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TypeLabel" type="Label" parent="Content/Header"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "ТИП"
+vertical_alignment = 1
+
+[node name="TypeSelect" type="OptionButton" parent="Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 34)
+layout_mode = 2
+
+[node name="RemoveButton" type="Button" parent="Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 34)
+layout_mode = 2
+tooltip_text = "Удалить вопрос"
+theme_type_variation = &"DangerButton"
+text = "Удалить"
+
+[node name="QuestionBlock" type="VBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="QuestionCaptionRow" type="HBoxContainer" parent="Content/QuestionBlock"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="QuestionCaption" type="Label" parent="Content/QuestionBlock/QuestionCaptionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CaptionLabel"
+text = "ВОПРОС"
+vertical_alignment = 1
+
+[node name="QuestionImageButton" type="Button" parent="Content/QuestionBlock/QuestionCaptionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 34)
+layout_mode = 2
+tooltip_text = "Вставить картинку в текст вопроса"
+icon = ExtResource("3_image")
+text = "+ Картинка"
+
+[node name="QuestionEdit" type="TextEdit" parent="Content/QuestionBlock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+placeholder_text = "Текст вопроса..."
+wrap_mode = 1
+
+[node name="QuestionStrip" type="HFlowContainer" parent="Content/QuestionBlock"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="QuestionPreview" type="VBoxContainer" parent="Content/QuestionBlock"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("2_rcv")
+
+[node name="TextBox" type="VBoxContainer" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AnswerCaptionRow" type="HBoxContainer" parent="Content/TextBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AnswerCaption" type="Label" parent="Content/TextBox/AnswerCaptionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CaptionLabel"
+text = "ПРАВИЛЬНЫЙ ОТВЕТ"
+vertical_alignment = 1
+
+[node name="AnswerImageButton" type="Button" parent="Content/TextBox/AnswerCaptionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 34)
+layout_mode = 2
+tooltip_text = "Вставить картинку в правильный ответ"
+icon = ExtResource("3_image")
+text = "+ Картинка"
+
+[node name="AnswerEdit" type="LineEdit" parent="Content/TextBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+placeholder_text = "Введите правильный ответ"
+
+[node name="AnswerStrip" type="HFlowContainer" parent="Content/TextBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="AnswerPreview" type="VBoxContainer" parent="Content/TextBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("2_rcv")
+
+[node name="ChoiceBox" type="VBoxContainer" parent="Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="OptionsCaption" type="Label" parent="Content/ChoiceBox"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "ВАРИАНТЫ ОТВЕТА"
+
+[node name="OptionRow1" type="VBoxContainer" parent="Content/ChoiceBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="OptionLineRow1" type="HBoxContainer" parent="Content/ChoiceBox/OptionRow1"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Option1" type="LineEdit" parent="Content/ChoiceBox/OptionRow1/OptionLineRow1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Вариант 1"
+
+[node name="OptionImageButton1" type="Button" parent="Content/ChoiceBox/OptionRow1/OptionLineRow1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 34)
+layout_mode = 2
+tooltip_text = "Вставить картинку в вариант 1"
+theme_type_variation = &"IconButton"
+icon = ExtResource("3_image")
+icon_alignment = 1
+
+[node name="OptionStrip1" type="HFlowContainer" parent="Content/ChoiceBox/OptionRow1"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="OptionPreview1" type="VBoxContainer" parent="Content/ChoiceBox/OptionRow1"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("2_rcv")
+
+[node name="OptionRow2" type="VBoxContainer" parent="Content/ChoiceBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="OptionLineRow2" type="HBoxContainer" parent="Content/ChoiceBox/OptionRow2"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Option2" type="LineEdit" parent="Content/ChoiceBox/OptionRow2/OptionLineRow2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Вариант 2"
+
+[node name="OptionImageButton2" type="Button" parent="Content/ChoiceBox/OptionRow2/OptionLineRow2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 34)
+layout_mode = 2
+tooltip_text = "Вставить картинку в вариант 2"
+theme_type_variation = &"IconButton"
+icon = ExtResource("3_image")
+icon_alignment = 1
+
+[node name="OptionStrip2" type="HFlowContainer" parent="Content/ChoiceBox/OptionRow2"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="OptionPreview2" type="VBoxContainer" parent="Content/ChoiceBox/OptionRow2"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("2_rcv")
+
+[node name="OptionRow3" type="VBoxContainer" parent="Content/ChoiceBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="OptionLineRow3" type="HBoxContainer" parent="Content/ChoiceBox/OptionRow3"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Option3" type="LineEdit" parent="Content/ChoiceBox/OptionRow3/OptionLineRow3"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Вариант 3"
+
+[node name="OptionImageButton3" type="Button" parent="Content/ChoiceBox/OptionRow3/OptionLineRow3"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 34)
+layout_mode = 2
+tooltip_text = "Вставить картинку в вариант 3"
+theme_type_variation = &"IconButton"
+icon = ExtResource("3_image")
+icon_alignment = 1
+
+[node name="OptionStrip3" type="HFlowContainer" parent="Content/ChoiceBox/OptionRow3"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="OptionPreview3" type="VBoxContainer" parent="Content/ChoiceBox/OptionRow3"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("2_rcv")
+
+[node name="OptionRow4" type="VBoxContainer" parent="Content/ChoiceBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="OptionLineRow4" type="HBoxContainer" parent="Content/ChoiceBox/OptionRow4"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Option4" type="LineEdit" parent="Content/ChoiceBox/OptionRow4/OptionLineRow4"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Вариант 4"
+
+[node name="OptionImageButton4" type="Button" parent="Content/ChoiceBox/OptionRow4/OptionLineRow4"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 34)
+layout_mode = 2
+tooltip_text = "Вставить картинку в вариант 4"
+theme_type_variation = &"IconButton"
+icon = ExtResource("3_image")
+icon_alignment = 1
+
+[node name="OptionStrip4" type="HFlowContainer" parent="Content/ChoiceBox/OptionRow4"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="OptionPreview4" type="VBoxContainer" parent="Content/ChoiceBox/OptionRow4"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("2_rcv")
+
+[node name="CorrectRow" type="HBoxContainer" parent="Content/ChoiceBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CorrectLabel" type="Label" parent="Content/ChoiceBox/CorrectRow"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Верный вариант"
+vertical_alignment = 1
+
+[node name="CorrectSelect" type="OptionButton" parent="Content/ChoiceBox/CorrectRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 34)
+layout_mode = 2

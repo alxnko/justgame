@@ -1,0 +1,219 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/ui/screens/question/question_screen.gd" id="1_question"]
+[ext_resource type="Script" path="res://src/ui/components/rich_content_view.gd" id="2_rich"]
+[ext_resource type="Texture2D" path="res://assets/icons/eye.svg" id="3_eye"]
+
+[node name="QuestionScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_question")
+
+[node name="StageMargin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 24
+
+[node name="Page" type="VBoxContainer" parent="StageMargin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="StageMargin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackButton" type="Button" parent="StageMargin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "← К полю"
+
+[node name="ThemeLabel" type="Label" parent="StageMargin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SubtitleLabel"
+text = "Тема"
+vertical_alignment = 1
+text_overrun_behavior = 3
+clip_text = true
+max_lines_visible = 1
+
+[node name="ValueChip" type="PanelContainer" parent="StageMargin/Page/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"SoftPanel"
+
+[node name="ValueLabel" type="Label" parent="StageMargin/Page/Header/ValueChip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ValueLabel"
+text = "+100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TeamChip" type="PanelContainer" parent="StageMargin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"SoftPanel"
+
+[node name="TeamRow" type="HBoxContainer" parent="StageMargin/Page/Header/TeamChip"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TeamDot" type="Label" parent="StageMargin/Page/Header/TeamChip/TeamRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DotLabel"
+text = "●"
+vertical_alignment = 1
+
+[node name="TeamLabel" type="Label" parent="StageMargin/Page/Header/TeamChip/TeamRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 0)
+size_flags_horizontal = 3
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Отвечает: Команда 1"
+vertical_alignment = 1
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="StageScroll" type="ScrollContainer" parent="StageMargin/Page"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Stage" type="VBoxContainer" parent="StageMargin/Page/StageScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="QuestionCard" type="PanelContainer" parent="StageMargin/Page/StageScroll/Stage"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CardPanel"
+
+[node name="QuestionLabel" type="VBoxContainer" parent="StageMargin/Page/StageScroll/Stage/QuestionCard"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("2_rich")
+
+[node name="TextSection" type="VBoxContainer" parent="StageMargin/Page/StageScroll/Stage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="RevealRow" type="HBoxContainer" parent="StageMargin/Page/StageScroll/Stage/TextSection"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="RevealButton" type="Button" parent="StageMargin/Page/StageScroll/Stage/TextSection/RevealRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 52)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Показать ответ"
+icon = ExtResource("3_eye")
+
+[node name="AnswerPanel" type="PanelContainer" parent="StageMargin/Page/StageScroll/Stage/TextSection"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"AccentPanel"
+
+[node name="AnswerContent" type="VBoxContainer" parent="StageMargin/Page/StageScroll/Stage/TextSection/AnswerPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AnswerCaption" type="Label" parent="StageMargin/Page/StageScroll/Stage/TextSection/AnswerPanel/AnswerContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"EyebrowLabel"
+text = "ПРАВИЛЬНЫЙ ОТВЕТ"
+horizontal_alignment = 1
+
+[node name="AnswerLabel" type="VBoxContainer" parent="StageMargin/Page/StageScroll/Stage/TextSection/AnswerPanel/AnswerContent"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("2_rich")
+
+[node name="JudgeRow" type="HBoxContainer" parent="StageMargin/Page/StageScroll/Stage/TextSection"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="CorrectButton" type="Button" parent="StageMargin/Page/StageScroll/Stage/TextSection/JudgeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 52)
+layout_mode = 2
+theme_type_variation = &"SuccessButton"
+text = "Верно +100"
+
+[node name="WrongButton" type="Button" parent="StageMargin/Page/StageScroll/Stage/TextSection/JudgeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 52)
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+text = "Неверно"
+
+[node name="ChoiceSection" type="VBoxContainer" parent="StageMargin/Page/StageScroll/Stage"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="AnswersGrid" type="GridContainer" parent="StageMargin/Page/StageScroll/Stage/ChoiceSection"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="ChoiceFooter" type="HBoxContainer" parent="StageMargin/Page/StageScroll/Stage/ChoiceSection"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="FeedbackLabel" type="Label" parent="StageMargin/Page/StageScroll/Stage/ChoiceSection/ChoiceFooter"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"FeedbackLabel"
+text = "Верно!"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="ContinueButton" type="Button" parent="StageMargin/Page/StageScroll/Stage/ChoiceSection/ChoiceFooter"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(220, 48)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "К полю"
