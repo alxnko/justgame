@@ -5,7 +5,7 @@ extends SceneTree
 ## Run with:
 ##   godot --headless --path . --script res://tools/verify_media.gd
 
-const TEST_ROOT := "user://__media_test__/"
+var TEST_ROOT: String = "user://__media_test_%d/" % OS.get_process_id()
 
 var _passed: int = 0
 var _failed: int = 0

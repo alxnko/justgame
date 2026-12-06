@@ -8,7 +8,9 @@ extends Control
 ## instead of hardcoded node paths, and avoids bare autoload identifiers so
 ## `--check-only --script res://tools/ui_smoke.gd` also exits cleanly.
 
-const STORAGE_ROOT := "user://__ui_smoke__/"
+## Unique per process: every git worktree shares the same Godot user:// directory, so
+## a fixed root lets parallel agents delete each other's fixtures mid-run.
+var STORAGE_ROOT: String = "user://__ui_smoke_%d/" % OS.get_process_id()
 const VIEWPORT_SIZES: Array[Vector2i] = [
 	Vector2i(960, 540),
 	Vector2i(1280, 720),

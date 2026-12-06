@@ -4,7 +4,7 @@ extends SceneTree
 ## Run with:
 ##   godot --headless --path . --script res://tools/verify_persistence.gd
 
-const TEST_ROOT := "user://__persistence_test__"
+var TEST_ROOT: String = "user://__persistence_test_%d" % OS.get_process_id()
 
 var _passed: int = 0
 var _failed: int = 0

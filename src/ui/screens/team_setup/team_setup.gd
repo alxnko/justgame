@@ -8,10 +8,13 @@ const TEAM_NAME_ROW_SCENE: PackedScene = preload("res://src/ui/components/team_n
 @onready var _back_button: Button = %BackButton
 @onready var _settings_button: Button = %SettingsButton
 @onready var _subtitle: Label = %Subtitle
+@onready var _quiz_title: Label = %QuizTitle
 @onready var _rows_container: VBoxContainer = %TeamRows
 @onready var _start_button: Button = %StartButton
+@onready var _validation_label: Label = %ValidationLabel
 
 var _rows: Array[TeamNameRow] = []
+var _number_labels: Array[Label] = []
 
 
 func _ready() -> void:
@@ -24,6 +27,7 @@ func _ready() -> void:
 		return
 
 	_subtitle.text = GameState.pending_quiz.title
+	_quiz_title.text = GameState.pending_quiz.title
 	_build_team_rows()
 	if not _rows.is_empty():
 		_rows[0].focus_edit()
@@ -40,11 +44,24 @@ func _build_team_rows() -> void:
 	for child in _rows_container.get_children():
 		child.queue_free()
 	_rows.clear()
+	_number_labels.clear()
 
 	var count := clampi(GameState.pending_team_count, GameSession.MIN_TEAMS, GameSession.MAX_TEAMS)
 	for index in count:
+		var row_container := HBoxContainer.new()
+		row_container.add_theme_constant_override("separation", 10)
+		_rows_container.add_child(row_container)
+
+		var number_label := Label.new()
+		number_label.custom_minimum_size = Vector2(24, 0)
+		number_label.theme_type_variation = &"MutedLabel"
+		number_label.text = "%d." % (index + 1)
+		number_label.vertical_alignment = 1
+		row_container.add_child(number_label)
+		_number_labels.append(number_label)
+
 		var row: TeamNameRow = TEAM_NAME_ROW_SCENE.instantiate() as TeamNameRow
-		_rows_container.add_child(row)
+		row_container.add_child(row)
 		var color: Color = GameSession.TEAM_COLORS[index % GameSession.TEAM_COLORS.size()]
 		row.setup(index, color, "Команда %d" % (index + 1))
 		row.submitted.connect(_on_row_submitted.bind(index))
@@ -67,11 +84,31 @@ func _on_start_pressed() -> void:
 	for row in _rows:
 		names.append(row.get_team_name())
 
+	var duplicate := _has_duplicate_names(names)
+	if duplicate:
+		_validation_label.text = "Названия команд должны быть уникальными. Проверьте повторы."
+		App.toast("Названия команд должны быть уникальными", AppToast.Kind.ERROR)
+		return
+
+	_validation_label.text = "Пустые поля получат названия по умолчанию. Enter — переход к следующей команде."
+
 	if not GameState.begin_game(names):
 		App.toast("Не удалось начать игру", AppToast.Kind.ERROR)
 		App.goto_menu()
 		return
 	App.goto_board()
+
+
+func _has_duplicate_names(names: Array[String]) -> bool:
+	var seen: Dictionary = {}
+	for name in names:
+		var key := name.strip_edges().to_lower()
+		if key.is_empty():
+			continue
+		if seen.has(key):
+			return true
+		seen[key] = true
+	return false
 
 
 func _on_back_pressed() -> void:

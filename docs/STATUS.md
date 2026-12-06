@@ -1,0 +1,130 @@
+# Status Ledger
+
+Single page that answers "is it done, and how do we know?". Update it at the end
+of every wave. Anything not listed here is not being tracked.
+
+Branch: `rewrite/godot-4-7` · Draft PR: [#2](https://github.com/alxnko/justgame/pull/2)
+
+## Verified on the current tree
+
+Every line is a command that was actually run on the integrated tree, not a
+subagent's claim.
+
+| Check | Result |
+| --- | --- |
+| `--headless --path . --import` | exit 0, no errors |
+| `--headless --path . --quit-after 30` | exit 0, zero `SCRIPT ERROR` / `ERROR` |
+| `tools/verify_persistence.gd` | 82/82 |
+| `tools/verify_dynamic.gd` | 56/56 |
+| `tools/verify_rich_text.gd` | 74/74 |
+| `tools/verify_media.gd` | 92/92 |
+| `tools/verify_media_e2e.gd` | 108/108 (images in question, answer and every option survive save → bundle → delete → import → render) |
+| `tools/verify_theme.gd` | 38/38 |
+| `tools/verify_components.gd` | 40/40 |
+| `tools/ui_smoke.tscn` | 103/103 at 960x540, 1280x720, 1920x1080 (2 environment skips, repeated runs stable) |
+
+Test roots are now unique per process (`user://__*_<pid>`). All git worktrees
+share one `user://justgame` folder, so fixed roots let parallel agents delete
+each other's fixtures; that produced fake failures and fake passes.
+
+## Requirement ledger
+
+Status values: **done** (implemented and verified here), **in flight** (slice
+running), **open** (known, not started), **blocked** (needs something external).
+
+### Migration and architecture
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Godot 3 project migrated to 4.7.2 | done | Full layered rewrite, legacy scenes removed |
+| Modular layers, no UI file/window access | done | `core` → `services`/`state` → `ui`; `App`/`Saves` own I/O and windows |
+| Typed GDScript, no `:=` on Variant | done | `--check-only` on pure scripts + full boot compile |
+| Legacy saves still load and upgrade | done | 82/82 persistence, legacy in-place upgrade |
+| No legacy bugs carried over | done | Double scoring, cell locking, hardcoded 25, duplicate names, dropped redirects fixed |
+
+### Gameplay
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| 2-5 teams | done | 56/56 dynamic, UI smoke with 2 and 5 teams |
+| Dynamic quiz size 1-10 x 1-10, ragged | done | 56/56 dynamic |
+| Scoring 100-1000, turn order, ties | done | 56/56 dynamic; adversarial audit findings folded into core |
+| Undo / host score adjust / early finish | in flight | `GameSession` API lands; board wiring is the board slice |
+| Resume an unfinished game | done | Session snapshot in `Saves`; menu shows "Продолжить" when resumable |
+
+### Content
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Images in question, answer, every option | done | `RichText` grammar + 108/108 e2e incl. rendering |
+| Image at start/middle/end, mixed, image-only | done | 74/74 rich text + 108/108 e2e |
+| Image size variants s/m/l | done | 74/74, 40/40 components |
+| Media dedupe, downscale, WebP, cache | done | 92/92 media |
+| Media survives rename/duplicate/delete | done | 92/92 media |
+| Share one quiz as `.justquiz` | done | 92/92 media + bundle roundtrip |
+| Bundle import security | done | zip-slip, bare names, hidden names rejected |
+| Editor image insertion UI | in flight | editor slice |
+
+### Portability and appearance
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Portable `data/` beside the game, `user://` fallback | done | media/persistence suites |
+| Quizzes, images and settings travel together | done | portable layout + bundle |
+| Adaptive theming: auto/dark/light, accent, opacity | done | `ThemeFactory.build_for_settings`, verified contrast |
+| Custom background image with dimming | done | app shell, media store copy |
+| Readable on any background | done | contrast assertions in `verify_theme` |
+| Window size/position memory | done | `App` geometry memory |
+
+### Presentation
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Combined single-screen mode preserved | done | default path, all smoke cases |
+| Dual-window presenter (players see only game) | in flight | `PresentationService` + presenter scene slice |
+| Host sees answers, players only after reveal | in flight | question slice `set_host_mode` + `reveal_answer`; presenter mirrors |
+| Presenter independent scale, screen choice | in flight | settings fields exist; wiring in presenter slice |
+| Keyboard navigation across screens | in flight | per-screen slices |
+
+### Quality and polish
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| Quiet Stage design system | done | 38/38 theme, `docs/DESIGN.md` |
+| All six screens restyled | in flight | question + menu + team setup merged; board/results/editor running |
+| Visual + usability verdict | in flight | independent review running with screenshots |
+| Design v2 fixes from that verdict | open | starts the moment the verdict lands |
+| Performance budgets | done | `tools/bench_perf.gd`, `docs/PERFORMANCE.md` |
+| Low CPU at idle | done | `low_processor_mode`, Dummy physics |
+| Independent final review before merge | open | last gate |
+| PR ready for review | open | after the gate |
+
+## In flight
+
+| Slice | Model | Owns |
+| --- | --- | --- |
+| board | deepseek-v4.1-flash | `src/ui/screens/board` |
+| results | subq-savant-1.4-free | `src/ui/screens/results` |
+| editor | glm-5.3 | `src/ui/screens/editor` |
+| presenter | kimi-k3.1-pro | `src/services/presentation_service.gd`, `src/ui/presenter/**` |
+| UI/UX verdict | deepseek-v4-pro | read-only audit + design v2 backlog |
+
+## Open integration work (mine, after the slices return)
+
+1. Wire `PresentationService` into `App`: `F10` toggle, settings dialog controls, presenter fullscreen/screen selection, close on quit.
+2. Verify the settings dialog live: theme mode, accent, opacity, background image, presenter options, window memory, drag-and-drop.
+3. Re-run every suite plus a visual pass on the merged screens; fix blockers before the design v2 polish.
+4. Reconcile the smoke harness with lazy editor tabs and any presenter preview window.
+5. Final independent review, then mark PR #2 ready.
+
+## Blocked on this machine
+
+| Item | Why | What would unblock it |
+| --- | --- | --- |
+| Real Windows export | Godot export templates not installed | install templates, then export and launch the `.exe` |
+| True dual-monitor placement | one display | run on the user's two-screen setup |
+| Readability from 3-5 m on a projector | no projector | check on the real venue hardware |
+| Automated PR checks | no CI configured | add a workflow running the suite above |
+
+These are environmental, not ignored: each has a named verification step for the
+first machine that can run it.

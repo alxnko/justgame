@@ -20,7 +20,7 @@ const THEME_PATH := "res://src/ui/theme/ui_theme.tres"
 const BOARD_SCENE_PATH := "res://src/ui/screens/board/board.tscn"
 const QUESTION_SCENE_PATH := "res://src/ui/screens/question/question_screen.tscn"
 const TEAM_SCORE_ROW_PATH := "res://src/ui/components/team_score_row.tscn"
-const BENCH_ROOT := "user://__bench__"
+var BENCH_ROOT: String = "user://__bench_%d" % OS.get_process_id()
 
 var _rows: Array[Dictionary] = []
 var _failures: int = 0
