@@ -108,6 +108,9 @@ A change is done only when verified with command output:
   - `tools/` and `src/ui/theme/` — theme builder & tooling (single owner; regenerate `ui_theme.tres`, never hand-merge)
   - `docs/` and agent config (`AGENTS.md`, `CLAUDE.md`, `.opencode/`) — documentation/tooling slice
   - Shared integration points (`project.godot`, `src/services/app.gd` `SCENES` map) are updated by the orchestrator or one designated integration owner.
+- **Model routing (OpenCode Go)**: spend quota deliberately. Orchestration and final independent review go to `opencode-go/deepseek-v4-pro` or `opencode-go/muse-spark-1.3-contributor`; normal implementation slices to `opencode-go/glm-5.3` (largest monthly allowance) or `opencode-go/deepseek-v4.1-flash`; trivial/boilerplate slices to the free `beam-contributor` / `subq-savant-1.4-free`; presenter, window and state-machine work to `opencode-go/kimi-k3.1-pro`. Prefer a few large, well-briefed slices over many small ones: every extra agent re-reads the same context.
+- **Worktree delegation**: create the checkout yourself with `git worktree add .opencode/worktrees/<slice> <commit> --detach` and delegate with shared isolation pointed at that absolute path. Do not rely on the harness's automatic worktree provisioning in this repo: it shells out to a proxied `git`, and batch wrappers mangle arguments such as `HEAD^{commit}`, so provisioning fails even though plain `git` works.
+- **Never verify by rewriting**: fixes to test harnesses must assert real invariants. A harness that passes because the assertion was weakened is worse than a red one.
 - **Focus & checkpoints**: one bounded task per subagent; don't spawn subagents for trivial lookups. If blocked or context grows stale, checkpoint cleanly (branch, SHA, done, remaining, traps) instead of thrashing.
 
 ## Git & PR Hygiene
