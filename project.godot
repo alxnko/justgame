@@ -8,10 +8,12 @@ config_version=5
 config/name="justgame"
 config/description="Викторина для 2–5 команд"
 run/main_scene="res://src/ui/screens/menu/menu.tscn"
+run/low_processor_mode=true
+run/low_processor_mode_sleep_usec=6900
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://assets/branding/catuser.png"
 config/windows_native_icon="res://assets/branding/catuser.ico"
-boot_splash/bg_color=Color(0.0784314, 0.0901961, 0.133333, 1)
+boot_splash/bg_color=Color(0.0431373, 0.0470588, 0.0588235, 1)
 boot_splash/image="res://assets/branding/bootsplash.png"
 
 [autoload]
@@ -29,15 +31,20 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/dpi/allow_hidpi=true
 window/vsync/vsync_mode=1
+window/subwindows/embed_subwindows=false
 
 [gui]
 
 theme/custom="res://src/ui/theme/ui_theme.tres"
 
+[physics]
+
+2d/physics_engine="Dummy"
+3d/physics_engine="Dummy"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_2d=0
-environment/defaults/default_clear_color=Color(0.0784314, 0.0901961, 0.133333, 1)
+environment/defaults/default_clear_color=Color(0.0431373, 0.0470588, 0.0588235, 1)
