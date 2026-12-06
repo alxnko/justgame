@@ -903,6 +903,10 @@ static func _is_windows_reserved_name(name: String) -> bool:
 
 
 func _read_json(path: String) -> Variant:
+	## A crash between moving the old file aside and renaming the new one leaves
+	## only the backup; restore it instead of pretending the quiz was deleted.
+	if not FileAccess.file_exists(path):
+		MediaStore.recover_backup(path)
 	if not FileAccess.file_exists(path):
 		return null
 	var text := FileAccess.get_file_as_string(path)

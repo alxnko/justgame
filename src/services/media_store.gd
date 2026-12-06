@@ -593,26 +593,36 @@ static func sha256_hex(bytes: PackedByteArray) -> String:
 
 
 static func replace_file_atomically(tmp_path: String, target_path: String) -> Error:
-	var error := DirAccess.rename_absolute(tmp_path, target_path)
-	if error == OK:
-		return OK
-
-	if not FileAccess.file_exists(target_path):
-		return error
-
+	## Godot's Windows rename() deletes an existing destination before moving, so
+	## calling it with the target present is not atomic: a failed move would
+	## leave neither file. Move the target aside first, then rename into a truly
+	## absent path, and restore the backup if that fails.
 	var backup_path := "%s.bak" % target_path
+	if not FileAccess.file_exists(target_path):
+		return DirAccess.rename_absolute(tmp_path, target_path)
+
 	_cleanup_file(backup_path)
 	var backup_error := DirAccess.rename_absolute(target_path, backup_path)
 	if backup_error != OK:
-		return error
+		return backup_error
 
-	var retry_error := DirAccess.rename_absolute(tmp_path, target_path)
-	if retry_error == OK:
+	var move_error := DirAccess.rename_absolute(tmp_path, target_path)
+	if move_error == OK:
 		_cleanup_file(backup_path)
 		return OK
 
+	## Put the previous file back so a failed write never loses a quiz.
 	DirAccess.rename_absolute(backup_path, target_path)
-	return retry_error
+	return move_error
+
+
+## Restores `<file>.bak` when the live file disappeared (crash between move and
+## rename). Returns true when a backup was recovered.
+static func recover_backup(target_path: String) -> bool:
+	var backup_path := "%s.bak" % target_path
+	if FileAccess.file_exists(target_path) or not FileAccess.file_exists(backup_path):
+		return false
+	return DirAccess.rename_absolute(backup_path, target_path) == OK
 
 
 static func remove_dir_recursive(path: String) -> bool:

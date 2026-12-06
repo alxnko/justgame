@@ -230,7 +230,7 @@ func _auto_open_if_needed() -> void:
 	var settings: AppSettings = _app_settings()
 	if settings == null:
 		return
-	open(settings.presenter_screen, true)
+	open(settings.presenter_screen, settings.presenter_fullscreen)
 
 
 ## Cheap poll: a display plugged in or removed mid-session should open or close

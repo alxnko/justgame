@@ -320,6 +320,7 @@ func set_background_color(color: Color) -> void:
 
 
 func set_background_image_from_path(source_path: String) -> OperationResult:
+	var previous: String = settings.background_image
 	var result: OperationResult = Saves.import_background(source_path)
 	if not result.ok:
 		return result
@@ -328,15 +329,21 @@ func set_background_image_from_path(source_path: String) -> OperationResult:
 	_apply_backdrop_image()
 	_rebuild_theme_now()
 	Saves.save_settings()
+	## Content-addressed backgrounds would otherwise pile up on every change.
+	if not previous.is_empty() and previous != filename:
+		Saves.delete_background(previous)
 	settings_changed.emit()
 	return result
 
 
 func clear_background_image() -> void:
+	var previous: String = settings.background_image
 	settings.background_image = ""
 	_apply_backdrop_image()
 	_apply_backdrop_appearance()
 	Saves.save_settings()
+	if not previous.is_empty():
+		Saves.delete_background(previous)
 	settings_changed.emit()
 
 

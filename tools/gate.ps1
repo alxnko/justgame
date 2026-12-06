@@ -165,6 +165,14 @@ for ($index = 0; $index -lt $suites.Count; $index++) {
 
     $ok = ($result.Code -eq 0) -and ($scriptErrors.Count -eq 0) -and ($failLines.Count -eq 0)
     if ([string]::IsNullOrEmpty($suite.SummaryPattern) -eq $false -and $summary -eq $null) { $ok = $false }
+    if ($summary -ne $null) {
+        ## A suite that prints "0 passed" has not verified anything.
+        if ($summary.Line -match '(\d+)\s+passed') {
+            $passedCount = [int]$matches[1]
+            $rowsDetail = $summary.Line
+            if ($passedCount -le 0) { $ok = $false }
+        }
+    }
     if ($suite.Name -eq "boot") {
         $bootErrors = @($lines | Select-String -Pattern "ERROR:")
         $ok = ($result.Code -eq 0) -and ($scriptErrors.Count -eq 0) -and ($bootErrors.Count -eq 0)

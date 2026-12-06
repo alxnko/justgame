@@ -352,6 +352,11 @@ func _on_text_judged(correct: bool) -> void:
 	_reveal_button.disabled = true
 	_back_button.disabled = true
 
+	## Judging without revealing would hide the answer from the audience forever,
+	## so publish the reveal first; the presenter then keeps it on screen.
+	if not GameState.answer_is_revealed:
+		GameState.reveal_answer()
+		_revealed = true
 	var awarded := GameState.resolve_answer(correct)
 	_show_award_toast(awarded)
 	_proceed()

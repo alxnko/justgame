@@ -242,6 +242,13 @@ static func import_quiz_bundle(store: SaveStore, src_path: String) -> OperationR
 		if decoded == null:
 			reader.close()
 			return OperationResult.failure("Повреждённое изображение в архиве: «%s»" % bare)
+		## Bundles must not smuggle in images larger than the normal import cap:
+		## an 8192x8192 entry would decode to ~256 MB and stall the machine.
+		if maxi(decoded.get_width(), decoded.get_height()) > MediaStore.MAX_LONG_EDGE:
+			reader.close()
+			return OperationResult.failure(
+				"Изображение «%s» больше допустимых %d px по длинной стороне." % [bare, MediaStore.MAX_LONG_EDGE]
+			)
 		extracted_media[bare] = bytes
 
 	reader.close()
