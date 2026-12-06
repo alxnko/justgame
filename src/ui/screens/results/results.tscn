@@ -1,0 +1,115 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/screens/results/results.gd" id="1_results"]
+
+[node name="Results" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_results")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 24
+
+[node name="Page" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Page"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Center" type="CenterContainer" parent="Margin/Page/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Content" type="VBoxContainer" parent="Margin/Page/Scroll/Center"]
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="VBoxContainer" parent="Margin/Page/Scroll/Center/Content"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Margin/Page/Scroll/Center/Content/Header"]
+layout_mode = 2
+theme_type_variation = &"DisplayLabel"
+text = "Результаты"
+horizontal_alignment = 1
+
+[node name="QuizTitle" type="Label" parent="Margin/Page/Scroll/Center/Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SubtitleLabel"
+text = "Викторина"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="WinnerCard" type="PanelContainer" parent="Margin/Page/Scroll/Center/Content"]
+layout_mode = 2
+theme_type_variation = &"AccentPanel"
+
+[node name="WinnerContent" type="VBoxContainer" parent="Margin/Page/Scroll/Center/Content/WinnerCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="WinnerCaption" type="Label" parent="Margin/Page/Scroll/Center/Content/WinnerCard/WinnerContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "ПОБЕДИТЕЛЬ"
+horizontal_alignment = 1
+
+[node name="WinnerTitle" type="Label" parent="Margin/Page/Scroll/Center/Content/WinnerCard/WinnerContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "Команда 1"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="WinnerSubtitle" type="Label" parent="Margin/Page/Scroll/Center/Content/WinnerCard/WinnerContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SubtitleLabel"
+text = "0 очков"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ResultRows" type="VBoxContainer" parent="Margin/Page/Scroll/Center/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Actions" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="ReplayButton" type="Button" parent="Margin/Page/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 48)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Играть снова"
+
+[node name="MenuButton" type="Button" parent="Margin/Page/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+text = "В меню"

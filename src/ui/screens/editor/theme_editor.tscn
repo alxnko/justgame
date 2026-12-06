@@ -1,0 +1,58 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/screens/editor/theme_editor.gd" id="1_tedit"]
+
+[node name="ThemeEditor" type="VBoxContainer"]
+theme_override_constants/separation = 12
+script = ExtResource("1_tedit")
+
+[node name="ThemeNameRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ThemeNameLabel" type="Label" parent="ThemeNameRow"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Название темы"
+vertical_alignment = 1
+
+[node name="ThemeNameEdit" type="LineEdit" parent="ThemeNameRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Название темы"
+max_length = 48
+
+[node name="QuestionsToolbar" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="QuestionsCountLabel" type="Label" parent="QuestionsToolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "ВОПРОСЫ: 5 / 10"
+vertical_alignment = 1
+
+[node name="Spacer" type="Control" parent="QuestionsToolbar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="AddQuestionButton" type="Button" parent="QuestionsToolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(132, 34)
+layout_mode = 2
+text = "+ Вопрос"
+
+[node name="QuestionsScroll" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="QuestionsBox" type="VBoxContainer" parent="QuestionsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12

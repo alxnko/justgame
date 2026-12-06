@@ -1,0 +1,128 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/screens/editor/question_editor.gd" id="1_qedit"]
+
+[node name="QuestionEditor" type="PanelContainer"]
+theme_type_variation = &"SoftPanel"
+script = ExtResource("1_qedit")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderLabel" type="Label" parent="Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ValueLabel"
+text = "Вопрос 1 · 100"
+vertical_alignment = 1
+
+[node name="Spacer" type="Control" parent="Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TypeLabel" type="Label" parent="Content/Header"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "ТИП"
+vertical_alignment = 1
+
+[node name="TypeSelect" type="OptionButton" parent="Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 34)
+layout_mode = 2
+
+[node name="RemoveButton" type="Button" parent="Content/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 34)
+layout_mode = 2
+tooltip_text = "Удалить вопрос"
+theme_type_variation = &"DangerButton"
+text = "Удалить"
+
+[node name="QuestionEdit" type="TextEdit" parent="Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+placeholder_text = "Текст вопроса..."
+wrap_mode = 1
+
+[node name="TextBox" type="VBoxContainer" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AnswerCaption" type="Label" parent="Content/TextBox"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "ПРАВИЛЬНЫЙ ОТВЕТ"
+
+[node name="AnswerEdit" type="LineEdit" parent="Content/TextBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+placeholder_text = "Введите правильный ответ"
+
+[node name="ChoiceBox" type="VBoxContainer" parent="Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="OptionsCaption" type="Label" parent="Content/ChoiceBox"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "ВАРИАНТЫ ОТВЕТА"
+
+[node name="OptionsGrid" type="GridContainer" parent="Content/ChoiceBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="Option1" type="LineEdit" parent="Content/ChoiceBox/OptionsGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Вариант 1"
+
+[node name="Option2" type="LineEdit" parent="Content/ChoiceBox/OptionsGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Вариант 2"
+
+[node name="Option3" type="LineEdit" parent="Content/ChoiceBox/OptionsGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Вариант 3"
+
+[node name="Option4" type="LineEdit" parent="Content/ChoiceBox/OptionsGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Вариант 4"
+
+[node name="CorrectRow" type="HBoxContainer" parent="Content/ChoiceBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CorrectLabel" type="Label" parent="Content/ChoiceBox/CorrectRow"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Верный вариант"
+vertical_alignment = 1
+
+[node name="CorrectSelect" type="OptionButton" parent="Content/ChoiceBox/CorrectRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 34)
+layout_mode = 2

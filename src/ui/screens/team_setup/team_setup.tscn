@@ -1,0 +1,116 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/screens/team_setup/team_setup.gd" id="1_setup"]
+
+[node name="TeamSetup" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_setup")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 22
+
+[node name="Page" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TopBar" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackButton" type="Button" parent="Margin/Page/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "← Назад"
+
+[node name="Spacer" type="Control" parent="Margin/Page/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SettingsButton" type="Button" parent="Margin/Page/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "Настройки"
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Page"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Center" type="CenterContainer" parent="Margin/Page/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Content" type="VBoxContainer" parent="Margin/Page/Scroll/Center"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="VBoxContainer" parent="Margin/Page/Scroll/Center/Content"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Margin/Page/Scroll/Center/Content/Header"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "Команды"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Margin/Page/Scroll/Center/Content/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SubtitleLabel"
+text = "Набор вопросов"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Card" type="PanelContainer" parent="Margin/Page/Scroll/Center/Content"]
+layout_mode = 2
+theme_type_variation = &"CardPanel"
+
+[node name="Fields" type="VBoxContainer" parent="Margin/Page/Scroll/Center/Content/Card"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RowsCaption" type="Label" parent="Margin/Page/Scroll/Center/Content/Card/Fields"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "НАЗВАНИЯ КОМАНД"
+
+[node name="TeamRows" type="VBoxContainer" parent="Margin/Page/Scroll/Center/Content/Card/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Hint" type="Label" parent="Margin/Page/Scroll/Center/Content/Card/Fields"]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "Пустые поля получат названия по умолчанию. Enter — переход к следующей команде."
+autowrap_mode = 3
+
+[node name="Line" type="HSeparator" parent="Margin/Page/Scroll/Center/Content/Card/Fields"]
+layout_mode = 2
+
+[node name="StartButton" type="Button" parent="Margin/Page/Scroll/Center/Content/Card/Fields"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Начать игру"

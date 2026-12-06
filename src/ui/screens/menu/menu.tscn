@@ -1,0 +1,194 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/ui/screens/menu/menu.gd" id="1_menu"]
+[ext_resource type="Texture2D" path="res://assets/branding/catuser.png" id="2_cat"]
+
+[node name="Menu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 24
+
+[node name="Page" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TopBar" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Cat" type="TextureRect" parent="Margin/Page/TopBar"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+texture = ExtResource("2_cat")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Brand" type="Label" parent="Margin/Page/TopBar"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "justgame"
+vertical_alignment = 1
+
+[node name="Spacer" type="Control" parent="Margin/Page/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SettingsButton" type="Button" parent="Margin/Page/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "Настройки"
+
+[node name="Center" type="CenterContainer" parent="Margin/Page"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Content" type="VBoxContainer" parent="Margin/Page/Center"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(600, 0)
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="Margin/Page/Center/Content"]
+layout_mode = 2
+theme_type_variation = &"DisplayLabel"
+text = "Своя игра"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Margin/Page/Center/Content"]
+layout_mode = 2
+theme_type_variation = &"SubtitleLabel"
+text = "Викторина для 2–5 команд"
+horizontal_alignment = 1
+
+[node name="Card" type="PanelContainer" parent="Margin/Page/Center/Content"]
+layout_mode = 2
+theme_type_variation = &"CardPanel"
+
+[node name="Fields" type="VBoxContainer" parent="Margin/Page/Center/Content/Card"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="QuizCaption" type="Label" parent="Margin/Page/Center/Content/Card/Fields"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "НАБОР ВОПРОСОВ"
+
+[node name="QuizSelect" type="OptionButton" parent="Margin/Page/Center/Content/Card/Fields"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+
+[node name="QuizInfo" type="Label" parent="Margin/Page/Center/Content/Card/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = ""
+autowrap_mode = 3
+
+[node name="Line1" type="HSeparator" parent="Margin/Page/Center/Content/Card/Fields"]
+layout_mode = 2
+
+[node name="TeamsCaption" type="Label" parent="Margin/Page/Center/Content/Card/Fields"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "КОМАНДЫ"
+
+[node name="TeamRow" type="HBoxContainer" parent="Margin/Page/Center/Content/Card/Fields"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TeamRowLabel" type="Label" parent="Margin/Page/Center/Content/Card/Fields/TeamRow"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Количество"
+vertical_alignment = 1
+
+[node name="TeamSlider" type="HSlider" parent="Margin/Page/Center/Content/Card/Fields/TeamRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 2.0
+max_value = 5.0
+step = 1.0
+value = 2.0
+rounded = true
+
+[node name="TeamCount" type="Label" parent="Margin/Page/Center/Content/Card/Fields/TeamRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_type_variation = &"ValueLabel"
+text = "2 команды"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Line2" type="HSeparator" parent="Margin/Page/Center/Content/Card/Fields"]
+layout_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Margin/Page/Center/Content/Card/Fields"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PlayButton" type="Button" parent="Margin/Page/Center/Content/Card/Fields/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
+text = "Играть"
+
+[node name="EditorButton" type="Button" parent="Margin/Page/Center/Content/Card/Fields/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 50)
+layout_mode = 2
+text = "Редактор"
+
+[node name="Footer" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Version" type="Label" parent="Margin/Page/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "justgame"
+vertical_alignment = 1
+
+[node name="Spacer" type="Control" parent="Margin/Page/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ShortcutHint" type="Label" parent="Margin/Page/Footer"]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "Enter — играть  ·  F11 — полный экран"
+vertical_alignment = 1
+
+[node name="Spacer2" type="Control" parent="Margin/Page/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="QuitButton" type="Button" parent="Margin/Page/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "Выйти"

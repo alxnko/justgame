@@ -1,0 +1,205 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/screens/question/question_screen.gd" id="1_question"]
+
+[node name="QuestionScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_question")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 24
+
+[node name="Page" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackButton" type="Button" parent="Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "← К доске"
+
+[node name="ThemeLabel" type="Label" parent="Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SubtitleLabel"
+text = "Тема"
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="ValueChip" type="PanelContainer" parent="Margin/Page/Header"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"SoftPanel"
+
+[node name="ValueLabel" type="Label" parent="Margin/Page/Header/ValueChip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ValueLabel"
+text = "+100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TeamChip" type="PanelContainer" parent="Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="TeamRow" type="HBoxContainer" parent="Margin/Page/Header/TeamChip"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TeamDot" type="Label" parent="Margin/Page/Header/TeamChip/TeamRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DotLabel"
+text = "●"
+vertical_alignment = 1
+
+[node name="TeamLabel" type="Label" parent="Margin/Page/Header/TeamChip/TeamRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Отвечает: Команда 1"
+vertical_alignment = 1
+
+[node name="QuestionCard" type="PanelContainer" parent="Margin/Page"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"CardPanel"
+
+[node name="QuestionScroll" type="ScrollContainer" parent="Margin/Page/QuestionCard"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="QuestionCenter" type="VBoxContainer" parent="Margin/Page/QuestionCard/QuestionScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+alignment = 1
+
+[node name="QuestionLabel" type="Label" parent="Margin/Page/QuestionCard/QuestionScroll/QuestionCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"QuestionLabel"
+text = "Текст вопроса"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="TextSection" type="VBoxContainer" parent="Margin/Page"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RevealRow" type="HBoxContainer" parent="Margin/Page/TextSection"]
+layout_mode = 2
+alignment = 1
+
+[node name="RevealButton" type="Button" parent="Margin/Page/TextSection/RevealRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 52)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Показать ответ"
+
+[node name="AnswerPanel" type="PanelContainer" parent="Margin/Page/TextSection"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"AccentPanel"
+
+[node name="AnswerContent" type="VBoxContainer" parent="Margin/Page/TextSection/AnswerPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AnswerCaption" type="Label" parent="Margin/Page/TextSection/AnswerPanel/AnswerContent"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "ОТВЕТ"
+horizontal_alignment = 1
+
+[node name="AnswerLabel" type="Label" parent="Margin/Page/TextSection/AnswerPanel/AnswerContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FeedbackLabel"
+text = "Правильный ответ"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="JudgeRow" type="HBoxContainer" parent="Margin/Page/TextSection"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="CorrectButton" type="Button" parent="Margin/Page/TextSection/JudgeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 52)
+layout_mode = 2
+theme_type_variation = &"SuccessButton"
+text = "Верно +100"
+
+[node name="WrongButton" type="Button" parent="Margin/Page/TextSection/JudgeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 52)
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+text = "Неверно"
+
+[node name="ChoiceSection" type="VBoxContainer" parent="Margin/Page"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="AnswersGrid" type="GridContainer" parent="Margin/Page/ChoiceSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="ChoiceFooter" type="HBoxContainer" parent="Margin/Page/ChoiceSection"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="FeedbackLabel" type="Label" parent="Margin/Page/ChoiceSection/ChoiceFooter"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"FeedbackLabel"
+text = "Верно!"
+vertical_alignment = 1
+
+[node name="ContinueButton" type="Button" parent="Margin/Page/ChoiceSection/ChoiceFooter"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(220, 48)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Продолжить"

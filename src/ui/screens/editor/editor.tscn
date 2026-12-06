@@ -1,0 +1,218 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/screens/editor/editor.gd" id="1_editor"]
+
+[node name="Editor" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_editor")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 18
+
+[node name="Page" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TopBar" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="BackButton" type="Button" parent="Margin/Page/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "← В меню"
+
+[node name="Title" type="Label" parent="Margin/Page/TopBar"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "Редактор наборов"
+vertical_alignment = 1
+
+[node name="Spacer" type="Control" parent="Margin/Page/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StatusLabel" type="Label" parent="Margin/Page/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ValueLabel"
+text = "Черновик"
+vertical_alignment = 1
+
+[node name="SaveButton" type="Button" parent="Margin/Page/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 42)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Сохранить"
+
+[node name="Body" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="Sidebar" type="PanelContainer" parent="Margin/Page/Body"]
+custom_minimum_size = Vector2(248, 0)
+layout_mode = 2
+theme_type_variation = &"CardPanel"
+
+[node name="SidebarContent" type="VBoxContainer" parent="Margin/Page/Body/Sidebar"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ListCaption" type="Label" parent="Margin/Page/Body/Sidebar/SidebarContent"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "СОХРАНЁННЫЕ НАБОРЫ"
+
+[node name="QuizList" type="ItemList" parent="Margin/Page/Body/Sidebar/SidebarContent"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+allow_reselect = true
+
+[node name="EmptyListLabel" type="Label" parent="Margin/Page/Body/Sidebar/SidebarContent"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "Пока нет сохранённых наборов. Создайте новый справа."
+autowrap_mode = 3
+
+[node name="SidebarActions" type="HBoxContainer" parent="Margin/Page/Body/Sidebar/SidebarContent"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NewButton" type="Button" parent="Margin/Page/Body/Sidebar/SidebarContent/SidebarActions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Новый"
+
+[node name="DeleteButton" type="Button" parent="Margin/Page/Body/Sidebar/SidebarContent/SidebarActions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DangerButton"
+text = "Удалить"
+
+[node name="Workspace" type="VBoxContainer" parent="Margin/Page/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="TitleRow" type="HBoxContainer" parent="Margin/Page/Body/Workspace"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="Margin/Page/Body/Workspace/TitleRow"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Название набора"
+vertical_alignment = 1
+
+[node name="TitleEdit" type="LineEdit" parent="Margin/Page/Body/Workspace/TitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Введите название набора"
+max_length = 80
+
+[node name="ValidationLabel" type="Label" parent="Margin/Page/Body/Workspace"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "Черновик"
+autowrap_mode = 3
+
+[node name="ThemeToolbar" type="HBoxContainer" parent="Margin/Page/Body/Workspace"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ThemeCountLabel" type="Label" parent="Margin/Page/Body/Workspace/ThemeToolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "ТЕМЫ: 5 / 10"
+vertical_alignment = 1
+
+[node name="Spacer" type="Control" parent="Margin/Page/Body/Workspace/ThemeToolbar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MoveThemeLeftButton" type="Button" parent="Margin/Page/Body/Workspace/ThemeToolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 34)
+layout_mode = 2
+tooltip_text = "Переместить тему влево"
+theme_type_variation = &"IconButton"
+text = "←"
+
+[node name="MoveThemeRightButton" type="Button" parent="Margin/Page/Body/Workspace/ThemeToolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 34)
+layout_mode = 2
+tooltip_text = "Переместить тему вправо"
+theme_type_variation = &"IconButton"
+text = "→"
+
+[node name="AddThemeButton" type="Button" parent="Margin/Page/Body/Workspace/ThemeToolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 34)
+layout_mode = 2
+text = "+ Тема"
+
+[node name="RemoveThemeButton" type="Button" parent="Margin/Page/Body/Workspace/ThemeToolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(138, 34)
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+text = "Удалить тему"
+
+[node name="ThemeTabs" type="TabContainer" parent="Margin/Page/Body/Workspace"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+tab_alignment = 0
+clip_tabs = true
+
+[node name="DeleteDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Удалить набор"
+initial_position = 2
+ok_button_text = "Удалить"
+dialog_text = "Удалить выбранный набор? Это действие нельзя отменить."
+cancel_button_text = "Отмена"
+
+[node name="DeleteThemeDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Удалить тему"
+initial_position = 2
+ok_button_text = "Удалить"
+dialog_text = "Удалить выбранную тему? Это действие нельзя отменить."
+cancel_button_text = "Отмена"
+
+[node name="UnsavedDialog" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Несохранённые изменения"
+initial_position = 2
+ok_button_text = "Продолжить"
+dialog_text = "Есть несохранённые изменения. Продолжить без сохранения?"
+cancel_button_text = "Отмена"
