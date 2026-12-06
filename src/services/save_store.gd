@@ -3,19 +3,26 @@ extends Node
 
 ## Persistence boundary. UI never touches FileAccess directly.
 ##
-## Storage layout:
-##   user://quizzes/<id>.json  - user quizzes (compact schema 2, legacy auto-converted)
-##   user://settings.json      - app preferences (compact JSON, legacy auto-converted)
+## Portable storage layout (default `<project>/data` in editor, `<exe_dir>/data` in export;
+## falls back to `user://justgame_data` if the portable directory is not writable):
+##   <root>/quizzes/<id>.json          - user quizzes (compact schema 2, legacy auto-converted)
+##   <root>/media/<id>/<hash>.webp     - inline quiz images
+##   <root>/backgrounds/<hash>.webp    - user background images
+##   <root>/settings.json              - app preferences (compact JSON, legacy auto-converted)
 ##
-## Older versions wrote to `./data` next to the executable. Those files are
-## migrated once on startup, without overwriting newer data.
+## Older versions wrote to `user://` or flat `./data/<id>.json`. Those files are
+## migrated non-destructively on startup without overwriting newer data.
 
 signal quizzes_changed
 
 const QUIZZES_DIR := "user://quizzes"
 const SETTINGS_PATH := "user://settings.json"
+const FALLBACK_STORAGE_ROOT := "user://justgame_data"
+const USER_LEGACY_ROOT := "user://"
+const LEGACY_BACKUP_DIR_NAME := "_legacy_backup"
 const QUIZ_EXTENSION := ".json"
 const SETTINGS_SAVE_DEBOUNCE_SEC := 0.4
+const MAX_ID_LENGTH := 80
 
 var settings: AppSettings
 var last_error: String = ""
@@ -26,12 +33,33 @@ var save_stats: Dictionary = {
 	"upgraded": 0,
 	"cache_hits": 0,
 	"cache_misses": 0,
+	"media_cache_hits": 0,
+	"media_cache_misses": 0,
 }
 
-var _storage_root: String = "user://"
+var storage_root: String:
+	get:
+		return _storage_root
+
+var storage_path: String:
+	get:
+		return ProjectSettings.globalize_path(_storage_root)
+
+var is_portable: bool:
+	get:
+		return _is_portable
+
+var storage_fallback: bool:
+	get:
+		return _storage_fallback
+
+var _storage_root: String = ""
+var _is_portable: bool = false
+var _storage_fallback: bool = false
 var _legacy_dirs_override: Array[String] = []
 var _use_legacy_dirs_override: bool = false
 var _quiz_cache: Dictionary = {}
+var _media: MediaStore = MediaStore.new()
 var _settings_save_timer: Timer
 var _settings_dirty: bool = false
 
@@ -39,6 +67,8 @@ var _settings_dirty: bool = false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_settings_timer()
+	_resolve_default_storage_root()
+	_media.set_root(_storage_root)
 	_ensure_directories()
 	_migrate_legacy_data()
 	settings = load_settings()
@@ -54,14 +84,31 @@ func _exit_tree() -> void:
 
 
 ## Configures an isolated storage root (primarily for headless tests).
-## Public paths and behavior stay identical for the default `"user://"` root.
+## Passing an empty root restores the default portable/fallback resolution.
 func set_storage_root(root: String, legacy_dirs: Array[String] = [], override_legacy_dirs: bool = false) -> void:
 	flush_settings()
-	_storage_root = "user://" if root.is_empty() else root
+	if root.is_empty():
+		_resolve_default_storage_root()
+	else:
+		_storage_root = root
+		_is_portable = not root.begins_with("user://") and not root.begins_with("res://")
+		_storage_fallback = false
 	_legacy_dirs_override = legacy_dirs.duplicate()
 	_use_legacy_dirs_override = override_legacy_dirs
 	_quiz_cache.clear()
+	_media.set_root(_storage_root)
 	_ensure_directories()
+
+
+## Resolves `portable_candidate` with the writability probe, falling back to
+## `fallback_root` if the candidate cannot be written. Returns true when portable.
+func probe_portable_root(portable_candidate: String, fallback_root: String = FALLBACK_STORAGE_ROOT) -> bool:
+	flush_settings()
+	_apply_portable_or_fallback(portable_candidate, fallback_root)
+	_quiz_cache.clear()
+	_media.set_root(_storage_root)
+	_ensure_directories()
+	return _is_portable
 
 
 func reset_stats() -> void:
@@ -71,10 +118,34 @@ func reset_stats() -> void:
 	save_stats["upgraded"] = 0
 	save_stats["cache_hits"] = 0
 	save_stats["cache_misses"] = 0
+	save_stats["media_cache_hits"] = 0
+	save_stats["media_cache_misses"] = 0
+	_media.reset_cache_stats()
 
 
 func clear_cache() -> void:
 	_quiz_cache.clear()
+	_media.clear_cache()
+
+
+func clear_media_cache() -> void:
+	_media.clear_cache()
+
+
+func media_cache_hits() -> int:
+	return _media.cache_hits
+
+
+func media_cache_misses() -> int:
+	return _media.cache_misses
+
+
+func media_cache_size() -> int:
+	return _media.cache_size()
+
+
+func invalidate_media_for_quiz(quiz_id: String) -> void:
+	_media.invalidate_quiz_cache(quiz_id)
 
 
 func has_pending_settings_save() -> bool:
@@ -83,6 +154,144 @@ func has_pending_settings_save() -> bool:
 
 func run_legacy_migration() -> void:
 	_migrate_legacy_data()
+
+
+func migrate_from_user_root(user_root: String) -> bool:
+	var migrated := _migrate_from_user_root_internal(user_root)
+	if migrated:
+		quizzes_changed.emit()
+	return migrated
+
+
+# ---------------------------------------------------------------------------
+# Media & backgrounds API (delegates to MediaStore)
+# ---------------------------------------------------------------------------
+
+func media_root() -> String:
+	return _media.media_root()
+
+
+func media_dir(quiz_id: String) -> String:
+	return _media.media_dir(quiz_id)
+
+
+func media_path(quiz_id: String, filename: String) -> String:
+	return _media.media_path(quiz_id, filename)
+
+
+func media_exists(quiz_id: String, filename: String) -> bool:
+	return _media.media_exists(quiz_id, filename)
+
+
+func import_media(quiz_id: String, source_path: String) -> OperationResult:
+	return _media.import_media(quiz_id, source_path)
+
+
+func load_media_texture(quiz_id: String, filename: String) -> Texture2D:
+	var tex := _media.load_media_texture(quiz_id, filename)
+	_sync_media_stats()
+	return tex
+
+
+func prune_media(quiz_id: String, keep: PackedStringArray) -> OperationResult:
+	return _media.prune_media(quiz_id, keep)
+
+
+func backgrounds_dir() -> String:
+	return _media.backgrounds_dir()
+
+
+func background_path(filename: String) -> String:
+	return _media.background_path(filename)
+
+
+func import_background(source_path: String) -> OperationResult:
+	return _media.import_background(source_path)
+
+
+func load_background_texture(filename: String) -> Texture2D:
+	var tex := _media.load_background_texture(filename)
+	_sync_media_stats()
+	return tex
+
+
+func delete_background(filename: String) -> OperationResult:
+	return _media.delete_background(filename)
+
+
+# ---------------------------------------------------------------------------
+# Single-quiz bundle export / import (delegates to QuizBundle)
+# ---------------------------------------------------------------------------
+
+func export_quiz_bundle(quiz_id: String, dest_path: String) -> OperationResult:
+	return QuizBundle.export_quiz_bundle(self, quiz_id, dest_path)
+
+
+func import_quiz_bundle(src_path: String) -> OperationResult:
+	return QuizBundle.import_quiz_bundle(self, src_path)
+
+
+## Internal helper used by QuizBundle after staging media for an imported quiz.
+func write_imported_quiz(target_id: String, quiz: QuizSet) -> OperationResult:
+	var write_result := _write_json(quiz_path(target_id), quiz.to_dict())
+	if not write_result.ok:
+		return write_result
+	_invalidate_quiz_cache(target_id)
+	_media.invalidate_quiz_cache(target_id)
+	quiz.id = target_id
+	quizzes_changed.emit()
+	return OperationResult.success("Набор импортирован", target_id)
+
+
+# ---------------------------------------------------------------------------
+# Quiz persistence
+# ---------------------------------------------------------------------------
+
+func _resolve_default_storage_root() -> void:
+	var portable_candidate := _default_portable_dir()
+	_apply_portable_or_fallback(portable_candidate, FALLBACK_STORAGE_ROOT)
+
+
+func _default_portable_dir() -> String:
+	if OS.has_feature("editor"):
+		return ProjectSettings.globalize_path("res://").path_join("data")
+	return OS.get_executable_path().get_base_dir().path_join("data")
+
+
+func _apply_portable_or_fallback(portable_candidate: String, fallback_root: String) -> void:
+	if _probe_dir_writable(portable_candidate):
+		_storage_root = portable_candidate
+		_is_portable = true
+		_storage_fallback = false
+	else:
+		_storage_root = fallback_root
+		_is_portable = false
+		_storage_fallback = true
+
+
+func _probe_dir_writable(dir_path: String) -> bool:
+	if dir_path.strip_edges().is_empty():
+		return false
+	if FileAccess.file_exists(dir_path):
+		return false
+	var parent := dir_path.get_base_dir()
+	if not parent.is_empty() and parent != dir_path and FileAccess.file_exists(parent):
+		return false
+	if not DirAccess.dir_exists_absolute(dir_path):
+		var mk_err := DirAccess.make_dir_recursive_absolute(dir_path)
+		if mk_err != OK:
+			return false
+	var probe_path := dir_path.path_join(".write_test")
+	var file := FileAccess.open(probe_path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string("ok")
+	file.flush()
+	var write_err := file.get_error()
+	file.close()
+	if FileAccess.file_exists(probe_path):
+		DirAccess.remove_absolute(probe_path)
+	return write_err == OK
 
 
 func _quizzes_dir() -> String:
@@ -259,13 +468,24 @@ func save_quiz(quiz: QuizSet, previous_id: String = "") -> OperationResult:
 		if rename_error == OK:
 			renamed = true
 
+	var media_tx: Dictionary = {"ok": true, "mode": "none"}
+	if not previous_id.is_empty() and previous_id != target_id:
+		media_tx = _media.move_quiz_media(previous_id, target_id)
+		if not bool(media_tx.get("ok", false)):
+			if renamed:
+				DirAccess.rename_absolute(quiz_path(target_id), quiz_path(previous_id))
+			return OperationResult.failure(str(media_tx.get("error", "Не удалось перенести медиафайлы набора")))
+
 	var writes_before := int(save_stats["writes"])
 	var write_result := _write_json(quiz_path(target_id), quiz.to_dict())
 	if not write_result.ok:
+		_media.rollback_media_move(media_tx)
 		if renamed:
 			DirAccess.rename_absolute(quiz_path(target_id), quiz_path(previous_id))
 		return write_result
 	var wrote := int(save_stats["writes"]) > writes_before
+
+	_media.commit_media_move(media_tx)
 
 	var deleted_previous := false
 	if not previous_id.is_empty() and not same_case_insensitive:
@@ -275,11 +495,37 @@ func save_quiz(quiz: QuizSet, previous_id: String = "") -> OperationResult:
 	_invalidate_quiz_cache(previous_id)
 	_invalidate_quiz_cache(target_id)
 	quiz.id = target_id
-	if wrote or renamed or deleted_previous:
+	if wrote or renamed or deleted_previous or str(media_tx.get("mode", "none")) != "none":
 		quizzes_changed.emit()
 	if quiz.is_playable():
-		return OperationResult.success("Набор «%s» сохранён" % quiz.title)
-	return OperationResult.success("Набор «%s» сохранён как черновик" % quiz.title)
+		return OperationResult.success("Набор «%s» сохранён" % quiz.title, target_id)
+	return OperationResult.success("Набор «%s» сохранён как черновик" % quiz.title, target_id)
+
+
+func duplicate_quiz(id: String) -> OperationResult:
+	var source := load_quiz(id)
+	if source == null:
+		return OperationResult.failure("Набор не найден")
+
+	var copy := source.clone()
+	copy.title = _unique_duplicate_title(source.title)
+	var target_id := make_id(copy.title)
+	if quiz_exists(target_id):
+		return OperationResult.failure("Набор «%s» уже существует" % copy.title)
+
+	var copy_media_res := _media.copy_quiz_media(source.id, target_id)
+	if not copy_media_res.ok:
+		return copy_media_res
+
+	var write_result := _write_json(quiz_path(target_id), copy.to_dict())
+	if not write_result.ok:
+		_media.delete_quiz_media(target_id)
+		return write_result
+
+	_invalidate_quiz_cache(target_id)
+	copy.id = target_id
+	quizzes_changed.emit()
+	return OperationResult.success("Создана копия «%s»" % copy.title, target_id)
 
 
 func delete_quiz(id: String) -> OperationResult:
@@ -287,6 +533,7 @@ func delete_quiz(id: String) -> OperationResult:
 		return OperationResult.failure("Набор не найден")
 	if not _delete_file(quiz_path(id)):
 		return OperationResult.failure("Не удалось удалить набор")
+	_media.delete_quiz_media(id)
 	_invalidate_quiz_cache(id)
 	quizzes_changed.emit()
 	return OperationResult.success("Набор удалён")
@@ -309,10 +556,37 @@ func make_id(title: String) -> String:
 		cleaned = cleaned.replace(forbidden, " ")
 	cleaned = cleaned.replace("..", "")
 	cleaned = cleaned.rstrip(" .")
-	if cleaned.length() > 80:
-		cleaned = cleaned.left(80).rstrip(" .")
+	if cleaned.length() > MAX_ID_LENGTH:
+		cleaned = cleaned.left(MAX_ID_LENGTH).rstrip(" .")
 	return _safe_id(cleaned)
 
+
+func _unique_duplicate_title(base_title: String) -> String:
+	var clean := base_title.strip_edges()
+	if clean.is_empty():
+		clean = "Набор"
+	var candidate := _fit_title_with_suffix(clean, " (копия)")
+	if not quiz_exists(make_id(candidate)):
+		return candidate
+	var index := 2
+	while index < 10000:
+		candidate = _fit_title_with_suffix(clean, " (копия %d)" % index)
+		if not quiz_exists(make_id(candidate)):
+			return candidate
+		index += 1
+	return _fit_title_with_suffix(clean, " (копия %d)" % Time.get_ticks_usec())
+
+
+func _fit_title_with_suffix(base: String, suffix: String) -> String:
+	if base.length() + suffix.length() <= MAX_ID_LENGTH:
+		return base + suffix
+	var max_base := maxi(1, MAX_ID_LENGTH - suffix.length())
+	return base.left(max_base).rstrip(" .") + suffix
+
+
+# ---------------------------------------------------------------------------
+# Settings persistence
+# ---------------------------------------------------------------------------
 
 func load_settings() -> AppSettings:
 	var path := _settings_path()
@@ -375,6 +649,11 @@ func flush_settings() -> OperationResult:
 
 func _on_settings_save_timeout() -> void:
 	flush_settings()
+
+
+func _sync_media_stats() -> void:
+	save_stats["media_cache_hits"] = _media.cache_hits
+	save_stats["media_cache_misses"] = _media.cache_misses
 
 
 func _invalidate_quiz_cache(id: String) -> void:
@@ -498,19 +777,17 @@ func _needs_settings_upgrade(raw: Variant, raw_text: String) -> bool:
 	if typeof(raw) != TYPE_DICTIONARY:
 		return false
 	var data: Dictionary = raw
-	var recognized := (
-		data.has("color")
-		or data.has("background")
-		or data.has("fullscreen")
-		or data.has("ui_scale")
-		or data.has("team_count")
-		or data.has("last_quiz_id")
-	)
+	var recognized := data.has("color")
+	if not recognized:
+		for key in AppSettings.SERIALIZED_KEYS:
+			if data.has(key):
+				recognized = true
+				break
 	if not recognized:
 		return false
 	if data.has("color"):
 		return true
-	for key in ["background", "fullscreen", "ui_scale", "team_count", "last_quiz_id"]:
+	for key in AppSettings.SERIALIZED_KEYS:
 		if not data.has(key):
 			return true
 	return _is_pretty_json(raw_text)
@@ -544,7 +821,7 @@ func _write_json(path: String, data: Variant) -> OperationResult:
 		_cleanup_temp_file(tmp_path)
 		return OperationResult.failure("Не удалось записать файл: %s" % error_string(write_error))
 
-	var replace_error := _replace_file_atomically(tmp_path, path)
+	var replace_error := MediaStore.replace_file_atomically(tmp_path, path)
 	if replace_error != OK:
 		_cleanup_temp_file(tmp_path)
 		return OperationResult.failure("Не удалось заменить файл сохранения: %s" % error_string(replace_error))
@@ -552,32 +829,6 @@ func _write_json(path: String, data: Variant) -> OperationResult:
 	save_stats["writes"] = int(save_stats["writes"]) + 1
 	save_stats["bytes_written"] = int(save_stats["bytes_written"]) + payload.to_utf8_buffer().size()
 	return OperationResult.success()
-
-
-func _replace_file_atomically(tmp_path: String, target_path: String) -> Error:
-	var error := DirAccess.rename_absolute(tmp_path, target_path)
-	if error == OK:
-		return OK
-
-	# Safe fallback if rename-over-existing fails on a given filesystem/platform:
-	# move existing target to a backup, move tmp into place, then delete backup
-	# (or restore backup if the second rename fails).
-	if not FileAccess.file_exists(target_path):
-		return error
-
-	var backup_path := "%s.bak" % target_path
-	_cleanup_temp_file(backup_path)
-	var backup_error := DirAccess.rename_absolute(target_path, backup_path)
-	if backup_error != OK:
-		return error
-
-	var retry_error := DirAccess.rename_absolute(tmp_path, target_path)
-	if retry_error == OK:
-		_cleanup_temp_file(backup_path)
-		return OK
-
-	DirAccess.rename_absolute(backup_path, target_path)
-	return retry_error
 
 
 func _cleanup_temp_file(path: String) -> void:
@@ -595,21 +846,35 @@ func _delete_file(path: String) -> bool:
 	return true
 
 
+# ---------------------------------------------------------------------------
+# Non-destructive, idempotent migration (user:// -> portable, flat data/*.json)
+# ---------------------------------------------------------------------------
+
 func _migrate_legacy_data() -> void:
 	var migrated := false
+	if not _use_legacy_dirs_override:
+		if _migrate_from_user_root_internal(USER_LEGACY_ROOT):
+			migrated = true
+
 	var settings_target := _settings_path()
+	var norm_root := _normalize_dir(_storage_root)
 	for legacy_dir in _legacy_data_dirs():
 		if not DirAccess.dir_exists_absolute(legacy_dir):
 			continue
+		var is_same_as_root := _normalize_dir(legacy_dir) == norm_root
 
 		if not FileAccess.file_exists(settings_target):
 			for legacy_name in ["settings.json", "settings"]:
 				var legacy_settings := legacy_dir.path_join(legacy_name)
+				if _normalize_path(legacy_settings) == _normalize_path(settings_target):
+					continue
 				if not FileAccess.file_exists(legacy_settings):
 					continue
 				var raw_settings: Variant = _read_json(legacy_settings)
 				if typeof(raw_settings) == TYPE_DICTIONARY:
-					_write_json(settings_target, AppSettings.from_variant(raw_settings).to_dict())
+					var s_res := _write_json(settings_target, AppSettings.from_variant(raw_settings).to_dict())
+					if s_res.ok and is_same_as_root:
+						_archive_migrated_root_file(legacy_settings, legacy_name)
 					break
 
 		for file_name in DirAccess.get_files_at(legacy_dir):
@@ -620,7 +885,8 @@ func _migrate_legacy_data() -> void:
 			var id := file_name.get_basename()
 			if quiz_exists(id):
 				continue
-			var raw_quiz: Variant = _read_json(legacy_dir.path_join(file_name))
+			var source_file := legacy_dir.path_join(file_name)
+			var raw_quiz: Variant = _read_json(source_file)
 			if raw_quiz == null:
 				continue
 			var quiz := QuizSet.from_variant(raw_quiz, id)
@@ -631,15 +897,75 @@ func _migrate_legacy_data() -> void:
 			if _write_json(quiz_path(id), quiz.to_dict()).ok:
 				_invalidate_quiz_cache(id)
 				migrated = true
+				if is_same_as_root:
+					_archive_migrated_root_file(source_file, file_name)
 
 	if migrated:
 		quizzes_changed.emit()
+
+
+func _migrate_from_user_root_internal(user_root: String) -> bool:
+	if _normalize_dir(_storage_root) == _normalize_dir(user_root):
+		return false
+
+	var migrated := false
+	var settings_target := _settings_path()
+	var user_settings := user_root.path_join("settings.json")
+	if not FileAccess.file_exists(settings_target) and FileAccess.file_exists(user_settings):
+		var raw_settings: Variant = _read_json(user_settings)
+		if typeof(raw_settings) == TYPE_DICTIONARY:
+			_write_json(settings_target, AppSettings.from_variant(raw_settings).to_dict())
+
+	if not _has_any_quiz_files():
+		var user_quizzes_dir := user_root.path_join("quizzes")
+		if DirAccess.dir_exists_absolute(user_quizzes_dir):
+			for file_name in DirAccess.get_files_at(user_quizzes_dir):
+				if not file_name.ends_with(QUIZ_EXTENSION):
+					continue
+				var id := file_name.get_basename()
+				if quiz_exists(id):
+					continue
+				var raw_quiz: Variant = _read_json(user_quizzes_dir.path_join(file_name))
+				if raw_quiz == null:
+					continue
+				var quiz := QuizSet.from_variant(raw_quiz, id)
+				if not quiz.validate_structure().is_empty():
+					continue
+				if quiz.title.strip_edges().is_empty():
+					quiz.title = id
+				if _write_json(quiz_path(id), quiz.to_dict()).ok:
+					_invalidate_quiz_cache(id)
+					migrated = true
+
+	return migrated
+
+
+func _has_any_quiz_files() -> bool:
+	var dir := _quizzes_dir()
+	if not DirAccess.dir_exists_absolute(dir):
+		return false
+	for file_name in DirAccess.get_files_at(dir):
+		if file_name.ends_with(QUIZ_EXTENSION):
+			return true
+	return false
+
+
+func _archive_migrated_root_file(source_path: String, file_name: String) -> void:
+	var backup_dir := _storage_root.path_join(LEGACY_BACKUP_DIR_NAME)
+	if not DirAccess.dir_exists_absolute(backup_dir):
+		if DirAccess.make_dir_recursive_absolute(backup_dir) != OK:
+			return
+	var target_backup := backup_dir.path_join(file_name)
+	if FileAccess.file_exists(target_backup):
+		target_backup = backup_dir.path_join("%s_%d" % [file_name, Time.get_ticks_usec()])
+	DirAccess.rename_absolute(source_path, target_backup)
 
 
 func _legacy_data_dirs() -> Array[String]:
 	if _use_legacy_dirs_override:
 		return _legacy_dirs_override.duplicate()
 	var dirs: Array[String] = []
+	_add_unique_dir(dirs, _storage_root)
 	_add_unique_dir(dirs, OS.get_executable_path().get_base_dir().path_join("data"))
 	_add_unique_dir(dirs, ProjectSettings.globalize_path("res://").path_join("data"))
 	if OS.has_feature("editor"):
@@ -648,8 +974,18 @@ func _legacy_data_dirs() -> Array[String]:
 
 
 func _add_unique_dir(dirs: Array[String], directory: String) -> void:
-	var normalized := directory.replace("\\", "/").to_lower()
+	var normalized := _normalize_dir(directory)
+	if normalized.is_empty():
+		return
 	for existing in dirs:
-		if existing.replace("\\", "/").to_lower() == normalized:
+		if _normalize_dir(existing) == normalized:
 			return
 	dirs.append(directory)
+
+
+func _normalize_dir(path: String) -> String:
+	return ProjectSettings.globalize_path(path).replace("\\", "/").rstrip("/").to_lower()
+
+
+func _normalize_path(path: String) -> String:
+	return ProjectSettings.globalize_path(path).replace("\\", "/").to_lower()

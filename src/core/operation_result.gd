@@ -6,17 +6,20 @@ extends RefCounted
 
 var ok: bool = true
 var message: String = ""
+var data: Variant = null
 
 
-static func success(p_message: String = "") -> OperationResult:
+static func success(p_message: String = "", p_data: Variant = null) -> OperationResult:
 	var result := OperationResult.new()
 	result.ok = true
 	result.message = p_message
+	result.data = p_data
 	return result
 
 
-static func failure(p_message: String) -> OperationResult:
+static func failure(p_message: String, p_data: Variant = null) -> OperationResult:
 	var result := OperationResult.new()
 	result.ok = false
 	result.message = p_message
+	result.data = p_data
 	return result

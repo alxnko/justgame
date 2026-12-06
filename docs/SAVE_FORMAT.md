@@ -1,24 +1,38 @@
 # Save Format & Persistence Architecture
 
-All persistence in `justgame` is owned by the `Saves` autoload (`src/services/save_store.gd`, `class_name SaveStore`). UI screens never access `FileAccess` or `DirAccess` directly.
+All persistence in `justgame` is owned by the `Saves` autoload (`src/services/save_store.gd`, `class_name SaveStore`), backed by `MediaStore` (`src/services/media_store.gd`) and `QuizBundle` (`src/services/quiz_bundle.gd`). UI screens never access `FileAccess` or `DirAccess` directly.
 
-## Storage Layout
+## Portable Storage Layout
+
+By default, `SaveStore` uses a portable `data/` directory so quizzes, images, backgrounds, and settings travel alongside the application:
+
+- **In editor**: `ProjectSettings.globalize_path("res://").path_join("data")` (`<project>/data/`)
+- **Exported build**: `OS.get_executable_path().get_base_dir().path_join("data")` (`<exe_dir>/data/`)
+- **Read-only fallback**: On startup, `SaveStore` probes writability by creating and deleting `.write_test` inside the portable directory. If the directory cannot be created or written (for example, under `Program Files` or read-only media), `SaveStore` falls back cleanly to `user://justgame_data` and sets `Saves.storage_fallback = true` (`Saves.is_portable = false`).
+- **Public properties**: `Saves.storage_root`, `Saves.storage_path` (globalized OS path), `Saves.is_portable`, `Saves.storage_fallback`.
 
 ```text
-user://
-├── settings.json           # Application preferences (compact JSON)
-└── quizzes/
-    └── <id>.json           # User quizzes (compact schema-2 JSON)
+<storage_root>/                     # <project>/data, <exe_dir>/data, or user://justgame_data
+├── settings.json                   # Application preferences (compact 16-key JSON)
+├── session.json                    # Reserved for future active-session persistence
+├── quizzes/
+│   └── <id>.json                   # User quizzes (compact schema-2 JSON)
+├── media/
+│   └── <id>/
+│       └── <sha256_24>.webp        # Quiz inline images (or .png fallback)
+├── backgrounds/
+│   └── <sha256_24>.webp            # User background images (or .png fallback)
+└── _legacy_backup/                 # Archived flat legacy data/*.json after migration
 ```
 
 - Encoding: UTF-8 without BOM, compact JSON (`JSON.stringify(data)` — no indentation, `sort_keys = true`, no trailing newline).
 - Quiz IDs are sanitized by `SaveStore.make_id(title)` (which delegates to `_safe_id()`): strips whitespace, optional `.json` suffix, forbidden Windows/POSIX path characters (`< > : " / \ | ? * \n \r \t`), `..`, trailing dots/spaces, and caps length at 80 characters (falling back to `"набор"` if empty).
 
-## Current Schema (Schema 2)
+## Current Schema (Schema 2 — Unchanged)
 
-### Quiz File (`user://quizzes/<id>.json`)
+### Quiz File (`<storage_root>/quizzes/<id>.json`)
 
-Formatted below for readability; stored on disk as a single compact line with keys in deterministic alphabetical order:
+Schema version remains `2`. Formatted below for readability; stored on disk as a single compact line with keys in deterministic alphabetical order:
 
 ```json
 {
@@ -31,7 +45,7 @@ Formatted below for readability; stored on disk as a single compact line with ke
       "questions": [
         {
           "type": "text",
-          "text": "Сколько всего вопросов?",
+          "text": "Сколько всего вопросов? [[img:de9250f64f8bf1fb51eae401.webp|m]]",
           "answer": "25"
         },
         {
@@ -46,28 +60,60 @@ Formatted below for readability; stored on disk as a single compact line with ke
 }
 ```
 
-- Structure constraints (`QuizSet.validate_structure()`): non-empty `title`, `1..10` themes (`QuizSet.MIN_THEMES..MAX_THEMES`), and `1..10` questions per theme (`QuizTheme.MIN_QUESTIONS..MAX_QUESTIONS`; ragged counts across themes are allowed). Unfinished drafts (including drafts with duplicate theme names or empty questions) that satisfy structure validation can be saved and edited; `Saves.list_playable_quizzes()` restricts the main menu to quizzes passing full content validation (`QuizSet.is_playable()`, which also requires non-empty case-insensitively unique theme names and valid questions). New blank quizzes and the built-in demo default to 5×5.
+- **Optional inline rich-text tokens**: `text`, `answer`, and `options[*]` may embed inline image tokens (`[[img:<file>]]`, `[[img:<file>|s]]`, `[[img:<file>|m]]`, `[[img:<file>|l]]`) parsed by `RichText` (`src/core/rich_text.gd`). `<file>` is always a bare filename inside `media/<id>/`. Plain-text quizzes without tokens remain 100% compatible. See [MEDIA.md](MEDIA.md) for the full media and `.justquiz` bundle specification.
+- **Structure constraints** (`QuizSet.validate_structure()`): non-empty `title`, `1..10` themes (`QuizSet.MIN_THEMES..MAX_THEMES`), and `1..10` questions per theme (`QuizTheme.MIN_QUESTIONS..MAX_QUESTIONS`; ragged counts across themes are allowed). Unfinished drafts that satisfy structure validation can be saved and edited; `Saves.list_playable_quizzes()` restricts the main menu to quizzes passing full content validation (`QuizSet.is_playable()`). New blank quizzes and the built-in demo default to 5×5.
 - The quiz `id` is derived from the filename (`<id>.json`) and is not duplicated inside the JSON payload.
 
-### Settings File (`user://settings.json`)
+### Settings File (`<storage_root>/settings.json`)
 
 ```json
 {
+  "accent": "f5b544ff",
   "background": "141722ff",
+  "background_dim": 0.35,
+  "background_image": "",
   "fullscreen": false,
   "last_quiz_id": "",
+  "panel_opacity": 0.96,
+  "presenter_enabled": false,
+  "presenter_fullscreen": true,
+  "presenter_screen": -1,
+  "reduced_motion": false,
   "team_count": 2,
-  "ui_scale": 1.0
+  "theme_mode": "auto",
+  "ui_scale": 1.0,
+  "window_position": [-1, -1],
+  "window_size": [1280, 720]
 }
 ```
 
-- `background`: 8-digit RGBA hex (`Color.to_html(true)`).
-- `ui_scale`: clamped to `[0.8, 1.4]`.
-- `team_count`: clamped to `[2, 5]`.
+- `background`, `accent`: 8-digit RGBA hex (`Color.to_html(true)`). Defaults: `#141722` and `#F5B544`.
+- `theme_mode`: `"auto"`, `"dark"`, or `"light"` (default `"auto"`).
+- `panel_opacity`: clamped to `[0.55, 1.0]` (default `0.96`).
+- `background_image`: sanitized bare filename under `backgrounds/` (default `""`).
+- `background_dim`: clamped to `[0.0, 0.85]` (default `0.35`).
+- `ui_scale`: clamped to `[0.8, 1.4]` (default `1.0`).
+- `team_count`: clamped to `[2, 5]` (default `2`).
+- `presenter_enabled`: `bool` (default `false`); `presenter_screen`: `int` (`-1` = auto, clamped `[-1, 32]`); `presenter_fullscreen`: `bool` (default `true`).
+- `window_size`: `[w, h]` clamped to `[960, 540]..[7680, 4320]` (default `[1280, 720]`).
+- `window_position`: `[x, y]` (`[-1, -1]` = center; supports negative multi-monitor coordinates within `[-16384, 16384]`).
+- `reduced_motion`: `bool` (default `false`).
 
-## Legacy Formats & Conversion Matrix
+Partial or legacy 5-key settings dictionaries load cleanly with defaults for missing fields and are upgraded in place to the 16-key compact format on first open.
 
-All legacy formats remain readable. When a valid legacy (or pre-optimization pretty-printed) file is opened, `SaveStore` converts it **in place** to compact schema-2 JSON on a best-effort basis without emitting `quizzes_changed` during load.
+## Migration Order & Legacy Compatibility
+
+Startup migration (`_migrate_legacy_data()`) is **non-destructive and idempotent**, never overwrites existing target files, and emits `quizzes_changed` at most once:
+
+1. **Legacy `user://` → portable root** (when active root differs from `user://` and test overrides are not active):
+   - If `<storage_root>/settings.json` does not exist and `user://settings.json` exists, imports and upgrades it.
+   - If `<storage_root>/quizzes/` contains no `.json` files yet, imports all structurally valid `user://quizzes/*.json` files in compact schema-2 format. Original `user://` files are left untouched.
+2. **Legacy flat `./data` directories** (portable root `<storage_root>` itself, plus executable-dir `./data` and `res://data`):
+   - Converts flat `<dir>/<id>.json` (old game layout) to `<storage_root>/quizzes/<id>.json` (skipping `settings.json` and any existing target quiz).
+   - Converts `<dir>/settings` or `<dir>/settings.json` into `<storage_root>/settings.json` when the target does not exist yet.
+   - When migrating flat files located directly inside the active portable root (`<storage_root>`), moves the legacy source file into `<storage_root>/_legacy_backup/` **only after** the converted target file is written successfully.
+
+### Conversion Matrix
 
 | Source | Input Shape | Loaded By | In-Place / Migration Action |
 | :--- | :--- | :--- | :--- |
@@ -75,17 +121,17 @@ All legacy formats remain readable. When a valid legacy (or pre-optimization pre
 | Legacy dict quiz | Dictionary missing `"schema"`, `schema != 2`, or extra `"id"` key | `QuizSet.from_variant()` | Rewritten in place as compact schema-2 dict |
 | Legacy question shapes | `{"type": 0, "text", "answer": "..."}` or `{"type": 1, "text", "answer": [...], "correct": N}` or `{"type": 1, "options": [...], "correct": N}` | `QuestionData.from_variant()` | Rewritten as `"type": "text"` or `"type": "choice"` with `"options"` + `"correct"` |
 | Pre-optimization pretty schema-2 | Tab/newline-formatted schema-2 JSON | `load_quiz()` / `load_settings()` | Compacted in place on first open; subsequent opens perform 0 writes |
-| Legacy settings | `{"color": {"r": f, "g": f, "b": f}}` or partial settings dict | `AppSettings.from_variant()` | Rewritten in place as compact 5-key settings JSON |
-| Legacy `./data` directory | `data/settings`, `data/settings.json`, `data/*.json` (executable dir, project dir, `res://data` in editor) | `_migrate_legacy_data()` on startup | Converted to compact schema-2 in `user://`; never overwrites existing `user://` files; idempotent; `settings.json` is never imported as a quiz |
+| Legacy / partial settings | `{"color": {"r", "g", "b"}}` or 5-key/partial settings dict | `AppSettings.from_variant()` | Rewritten in place as compact 16-key settings JSON |
+| Legacy `user://` & flat `./data` | `user://quizzes/*.json`, `user://settings.json`, `data/*.json`, `data/settings` | `_migrate_legacy_data()` on startup | Imported to portable `<storage_root>`; never overwrites newer files; idempotent |
 | Corrupt JSON / invalid structure | Syntax error, empty file, wrong theme/question count | `load_quiz()` / `load_settings()` | **Never rewritten** — left untouched on disk; skipped by `list_quizzes()` |
 
 ## Compact JSON vs. Binary / Compression
 
-We intentionally use **compact UTF-8 JSON** (`JSON.stringify(data)`) instead of zstd/gzip or Godot binary serialization (`ConfigFile`, `Resource`, `var_to_bytes`) for these reasons:
+We intentionally use **compact UTF-8 JSON** (`JSON.stringify(data)`) instead of binary formats for on-disk quizzes and settings:
 
-1. **Filesystem block floor**: A full 25-question quiz is **2,249 bytes** in compact JSON (down from **3,508 bytes** pretty-printed, **-35.9%**) and `settings.json` is **111 bytes** (down from **127 bytes**, **-12.6%**). Standard NTFS/ext4/APFS allocation units are **4,096 bytes (4 KB)**, so compressing a ~2.2 KB file to ~900 bytes saves **0 bytes on disk** while adding codec framing overhead and breaking direct inspection.
-2. **Human-readability, shareability, and safety**: Players and educators share and inspect `.json` quiz packs directly. Plain UTF-8 JSON avoids binary format lock-in, Godot version coupling, and untrusted `Object` deserialization risks.
-3. **Deterministic diffing and skip-identical writes**: `JSON.stringify(data)` sorts keys deterministically, enabling an exact string comparison against the existing file to skip no-op writes completely.
+1. **Filesystem block floor**: A full 25-question quiz is **2,249 bytes** in compact JSON (**-35.9%**) and the 16-key `settings.json` is **366 bytes** (**-15.1%**) — well under a single 4 KB filesystem allocation unit.
+2. **Human-readability, shareability, and safety**: Plain UTF-8 JSON avoids binary lock-in and untrusted `Object` deserialization risks. For single-file distribution with images, use `.justquiz` ZIP bundles (`QuizBundle`, documented in [MEDIA.md](MEDIA.md)).
+3. **Deterministic diffing and skip-identical writes**: `JSON.stringify(data)` sorts keys deterministically, enabling exact string comparison to skip no-op writes completely.
 
 ### Measured Storage Sizes (`tools/verify_persistence.gd`)
 
@@ -93,9 +139,9 @@ We intentionally use **compact UTF-8 JSON** (`JSON.stringify(data)`) instead of 
 | :--- | ---: | ---: | ---: |
 | Default 25-question quiz (`QuizSet.create_default()`) | 3,508 B | 2,249 B | **-35.9%** |
 | Legacy pretty array quiz → compact schema-2 | 3,852 B | 3,187 B | **-17.3%** |
-| App settings (`AppSettings`) | 127 B | 111 B | **-12.6%** |
+| App settings (16-key `AppSettings`) | 431 B | 366 B | **-15.1%** |
 
-## Atomic Write Guarantees & Write Amplification
+## Atomic Write Guarantees & Lifecycle Operations
 
 ### Atomic Write Flow (`SaveStore._write_json`)
 
@@ -103,40 +149,42 @@ We intentionally use **compact UTF-8 JSON** (`JSON.stringify(data)`) instead of 
 2. Serialize once via `JSON.stringify(data)`.
 3. **Skip identical writes**: if the target file already exists and its text equals the serialized payload, increment `save_stats["skipped"]` and return `OperationResult.success()` with **0 disk writes**.
 4. Write the full payload to `<path>.tmp`, call `flush()`, check `file.get_error()`, and `close()`.
-5. Replace `<path>` via `DirAccess.rename_absolute(<path>.tmp, <path>)`.
-   - Verified on Windows (Godot 4.7.2): `DirAccess.rename_absolute` atomically overwrites an existing target file with exit code `OK`.
-   - Defense-in-depth fallback: if a filesystem rejects rename-over-existing, `_replace_file_atomically()` moves the existing file to `<path>.bak`, renames `<path>.tmp` into place, removes `.bak`, and restores `.bak` if the replacement fails.
-6. On any failure, `<path>.tmp` is deleted via `_cleanup_temp_file()` so partial temp files are never left behind, and `OperationResult.failure(...)` is returned with a Russian diagnostic message.
+5. Replace `<path>` atomically via `MediaStore.replace_file_atomically()` (`DirAccess.rename_absolute` with `.bak` fallback).
+6. On any failure, `<path>.tmp` is deleted so partial temp files are never left behind, and `OperationResult.failure(...)` is returned with a Russian message.
 
-### Case-Only Rename on Windows
+### Rename, Duplicate & Delete with Media
 
-When `save_quiz(quiz, previous_id)` detects a case-only rename (`previous_id.to_lower() == target_id.to_lower()` and `previous_id != target_id`), it renames the file to the new casing before writing, skips deleting `previous_id` (which would delete the renamed file on case-insensitive NTFS), and rolls back the rename if the write fails. Creating a *new* quiz whose ID collides case-insensitively with an existing file is rejected.
+- **Title rename (including case-only on Windows)**: `save_quiz(quiz, previous_id)` moves/merges `media/<previous_id>` into `media/<target_id>` inside a rollback transaction. If the JSON write fails, both the JSON case-rename and the media move/merge are rolled back atomically.
+- **Duplicate**: `duplicate_quiz(id)` deep-clones the quiz with a unique `"<title> (копия)"` / `"<title> (копия N)"` title, copies `media/<id>`, writes JSON atomically (removing copied media on JSON write failure), emits `quizzes_changed`, and returns `data = new_id`.
+- **Delete**: `delete_quiz(id)` removes both `quizzes/<id>.json` and `media/<id>/` recursively and invalidates both quiz and texture caches.
 
 ### Settings Write Debouncing
 
-High-frequency UI controls (`App.set_ui_scale()`, `App.set_background_color()`, and `menu.gd`'s `_on_quiz_selected()`) call `Saves.schedule_settings_save()`, which arms a one-shot `0.4s` timer (`PROCESS_MODE_ALWAYS`) to coalesce bursts (e.g., 25 slider drag events → 1 disk write). Discrete actions (`App.set_fullscreen()`, `App.reset_settings()`, menu play/team-slider drag end) call `Saves.save_settings()` immediately, which cancels any pending timer. Pending debounced writes are flushed automatically via `Saves.flush_settings()` on `NOTIFICATION_WM_CLOSE_REQUEST`, `_exit_tree()`, and `NOTIFICATION_PREDELETE`.
+High-frequency UI controls call `Saves.schedule_settings_save()`, which arms a one-shot `0.4s` timer (`PROCESS_MODE_ALWAYS`) to coalesce bursts (e.g., 25 slider updates → 1 disk write). Discrete actions call `Saves.save_settings()` immediately, canceling any pending timer. Pending debounced writes are flushed on `NOTIFICATION_WM_CLOSE_REQUEST`, `_exit_tree()`, and `NOTIFICATION_PREDELETE`.
 
 ## Read Cache Decision & Measured Benchmarks
 
-We benchmarked `list_quizzes()` on 100 generated 25-question compact quizzes on Windows (Godot 4.7.2 console, headless, `tools/verify_persistence.gd`):
+Benchmarked on Windows (Godot 4.7.2 console, headless, `tools/verify_persistence.gd` & `tools/verify_media.gd`):
 
-| Operation (100 quizzes) | Measured Time | Notes |
+| Operation | Measured Time | Notes |
 | :--- | ---: | :--- |
-| Atomic compact save ×100 | **194.7 – 222.8 ms** | ~1.9–2.2 ms/quiz |
-| `list_quizzes()` uncached (warm OS FS cache) | **112.4 – 143.2 ms** | 100 reads + JSON parses + validations |
-| `list_quizzes()` cached (`mtime + size` + `clone()`) | **33.0 – 39.7 ms** | **3.3x – 3.6x faster** (~78–103 ms saved) |
+| Atomic compact save ×100 quizzes | **274.80 ms** | ~2.75 ms/quiz |
+| `list_quizzes()` ×100 uncached (warm OS) | **135.40 ms** | 100 reads + JSON parses + validations |
+| `list_quizzes()` ×100 cached (`mtime + size` + `clone()`) | **36.95 ms** | **3.66× faster** (~98 ms saved) |
+| 50 image imports (`512×384` PNG → WebP) | **1,681.52 ms** | ~33.63 ms/img |
+| 100 media texture cache hits (32-entry LRU) | **1.99 ms** | ~19.86 µs/hit |
+| `.justquiz` bundle export (10 images, `8,131 B`) | **11.14 ms** | Atomic `.tmp` rename |
+| `.justquiz` bundle import (10 images, `8,131 B`) | **24.94 ms** | Zip-Slip + image decode + staged commit |
 
-Because the cache saves **>80 ms** (well above the 10 ms threshold) on 100 quizzes, `SaveStore` keeps an in-memory `(mtime, size, path, id) -> QuizSet` cache with airtight invalidation:
-
-- **Independent clones**: every cache hit returns `cached_quiz.clone()`, so caller mutations never corrupt cached state.
-- **Explicit invalidation**: `save_quiz()`, `delete_quiz()`, `_migrate_legacy_data()`, and `set_storage_root()` explicitly invalidate affected entries (case-insensitively for Windows safety); `list_quizzes()` prunes entries for files no longer on disk.
-- **Racy-second guard (Git's racy-clean rule)**: `FileAccess.get_modified_time()` has 1-second resolution. `SaveStore` only inserts an entry into `_quiz_cache` when `mtime < int(Time.get_unix_time_from_system())`. If an external tool overwrites a file within the same second with the exact same byte length, it is never served stale from cache.
+`SaveStore` keeps an in-memory `(mtime, size, path, id) -> QuizSet` cache returning independent `.clone()` instances, with explicit case-insensitive invalidation on mutations and Git's racy-second guard (`mtime < now_sec`).
 
 ## Failure Behavior & Diagnostics
 
+- **Unwritable portable directory**: falls back to `user://justgame_data` with `Saves.storage_fallback = true`; never crashes.
 - **Corrupt quiz files**: left untouched on disk, skipped by `list_quizzes()`, error recorded in `Saves.last_error`.
 - **Corrupt `settings.json`**: left untouched on disk; `load_settings()` returns default `AppSettings.new()`.
-- **Failed in-place legacy upgrade** (e.g., read-only file): logs a `push_warning(...)`, leaves the file intact, and still returns the successfully loaded `QuizSet` / `AppSettings` (best-effort).
-- **Failed `save_quiz()` / `save_settings()`**: cleans up `.tmp`, rolls back any case-only rename, preserves the previous file intact, and returns `OperationResult.failure(russian_message)`.
-- **Diagnostics**: `Saves.save_stats` tracks `writes`, `skipped`, `bytes_written`, `upgraded`, `cache_hits`, and `cache_misses`.
-- **Verification**: run `godot --headless --path . --script res://tools/verify_persistence.gd` (isolated in `user://__persistence_test__/`, automatically cleaned up).
+- **Failed `save_quiz()` / `save_settings()` / `import_quiz_bundle()`**: cleans up temporary files/dirs, rolls back any media move/staging or case-only rename, preserves existing files intact, and returns `OperationResult.failure(russian_message)`.
+- **Diagnostics**: `Saves.save_stats` tracks `writes`, `skipped`, `bytes_written`, `upgraded`, `cache_hits`, `cache_misses`, `media_cache_hits`, and `media_cache_misses`.
+- **Verification**:
+  - `godot --headless --path . --script res://tools/verify_persistence.gd` (82 assertions, isolated in `user://__persistence_test__/`)
+  - `godot --headless --path . --script res://tools/verify_media.gd` (92 assertions + benchmarks, isolated in `user://__media_test__/`)

@@ -9,13 +9,17 @@ src/
 ├── core/                 # Чистые RefCounted-модели и правила игры (без Node, FileAccess, SceneTree)
 │   ├── app_settings.gd   # AppSettings — сериализация/десериализация настроек
 │   ├── game_session.gd   # GameSession — команды, ходы, очки, ответы, ранжирование
-│   ├── operation_result.gd # OperationResult — возврат ok/message без исключений
+│   ├── operation_result.gd # OperationResult — возврат ok/message/data без исключений
 │   ├── question_data.gd  # QuestionData — TEXT/CHOICE, валидация, legacy-парсер
 │   ├── quiz_set.gd       # QuizSet — 1–10 тем × 1–10 вопросов (неровные столбцы), черновик vs играбельный набор, демо-набор (5×5)
 │   ├── quiz_theme.gd     # QuizTheme — тема и список вопросов
+│   ├── rich_text.gd      # RichText — парсер встроенных токенов изображений [[img:<file>|s/m/l]]
+│   ├── rich_text_run.gd  # RichTextRun — текстовый или графический фрагмент
 │   └── team_data.gd      # TeamData — рантайм-состояние команды
-├── services/             # Автозагрузки уровня приложения (Node)
-│   ├── save_store.gd     # Autoload Saves — вся работа с диском (JSON, настройки, миграция)
+├── services/             # Сервисы и автозагрузки уровня приложения
+│   ├── save_store.gd     # Autoload Saves — портативное хранилище (data/), JSON, настройки, миграция, фасад медиа и пакетов
+│   ├── media_store.gd    # MediaStore — импорт/ресайз/WebP/SHA-256 изображений и фонов, LRU-кэш текстур (32 слота)
+│   ├── quiz_bundle.gd    # QuizBundle — экспорт и импорт однофайловых архивов .justquiz (ZIP)
 │   └── app.gd            # Autoload App — навигация, переходы, фон, тосты, окно, диалог настроек
 ├── state/                # Автозагрузка игровой сессии (Node)
 │   └── game_state.gd     # Autoload GameState — фасад между экранами (pending_quiz / session)
@@ -60,12 +64,12 @@ core/*
 Порядок автозагрузок в `project.godot`:
 
 1. **`Saves`** (`res://src/services/save_store.gd`, `class_name SaveStore`)
-   - Хранит `settings: AppSettings`, сигнал `quizzes_changed`.
-   - `list_quizzes() -> Array[QuizSet]` — все структурно валидные наборы (включая черновики), отсортированные по названию.
-   - `list_playable_quizzes() -> Array[QuizSet]` — только полные наборы (`quiz.is_playable()`).
-   - `load_quiz(id) -> QuizSet`, `save_quiz(quiz, previous_id = "") -> OperationResult`, `delete_quiz(id) -> OperationResult`.
-   - `save_settings() -> OperationResult`.
-   - Корректно обрабатывает переименование с изменением регистра на регистронезависимых ФС (Windows/macOS) и согласует `make_id()` с `_safe_id()`.
+   - Хранит `settings: AppSettings`, сигнал `quizzes_changed`, свойства `storage_root`, `storage_path`, `is_portable`, `storage_fallback`.
+   - Наборы: `list_quizzes() -> Array[QuizSet]`, `list_playable_quizzes() -> Array[QuizSet]`, `load_quiz(id) -> QuizSet`, `save_quiz(quiz, previous_id = "") -> OperationResult`, `duplicate_quiz(id) -> OperationResult`, `delete_quiz(id) -> OperationResult`.
+   - Медиа и фоны (через `MediaStore`): `import_media(quiz_id, src)`, `load_media_texture(quiz_id, file)`, `prune_media(quiz_id, keep)`, `media_exists(quiz_id, file)`, `import_background(src)`, `load_background_texture(file)`, `delete_background(file)`.
+   - Пакеты `.justquiz` (через `QuizBundle`): `export_quiz_bundle(quiz_id, dest_path)`, `import_quiz_bundle(src_path)`.
+   - Настройки: `load_settings()`, `save_settings()`, `schedule_settings_save()`, `flush_settings()`.
+   - Корректно обрабатывает переименование (включая смену регистра на Windows/macOS) с атомарным переносом/слиянием `media/<id>` и откатом при ошибке записи JSON, а также согласует `make_id()` с `_safe_id()`.
 
 2. **`GameState`** (`res://src/state/game_state.gd`)
    - Хранит `pending_quiz: QuizSet`, `pending_team_count: int`, `session: GameSession`.
@@ -81,13 +85,18 @@ core/*
    - Глобальные хоткеи: `F11` и `Alt+Enter` переключают полноэкранный режим.
    - `open_settings()`, `toast(message, kind = AppToast.Kind.INFO)`, `set_fullscreen()`, `set_ui_scale()`, `set_background_color()`, `reset_settings()`.
 
-## 4. Форматы сохранений
+## 4. Форматы сохранений, медиа и пакеты `.justquiz`
 
-Файлы хранятся в `user://`:
-- `user://settings.json` — настройки приложения (`background`, `fullscreen`, `ui_scale`, `team_count`, `last_quiz_id`).
-- `user://quizzes/<id>.json` — наборы вопросов (`schema: 2`).
+По умолчанию данные хранятся портативно в каталоге `data/` (`<project>/data` в редакторе, `<exe_dir>/data` в собранном билде). Если каталог недоступен для записи (проверяется пробным файлом `.write_test`), `Saves` автоматически переключается на `user://justgame_data` (`storage_fallback = true`):
+- `<root>/settings.json` — настройки приложения (16 ключей: тема, акцент, прозрачность панелей, фон, затемнение, экран ведущего, геометрия окна, уменьшение анимаций и базовые параметры).
+- `<root>/quizzes/<id>.json` — наборы вопросов (`schema: 2`, компактный JSON, опциональные токены `[[img:<file>]]`).
+- `<root>/media/<id>/<sha256_24>.webp` — встроенные изображения вопросов (до 2560 px по длинной стороне, WebP 0.85, дедупликация по SHA-256, LRU-кэш на 32 текстуры).
+- `<root>/backgrounds/<sha256_24>.webp` — пользовательские фоновые изображения.
+- `<root>/session.json` — зарезервировано под будущее сохранение игровой сессии.
 
-Схема набора версии 2:
+Подробные спецификации форматов, миграции и пакетов `.justquiz` вынесены в [docs/SAVE_FORMAT.md](SAVE_FORMAT.md) и [docs/MEDIA.md](MEDIA.md).
+
+Схема набора версии 2 (без изменений; текстовые поля поддерживают `[[img:<file>]]`):
 
 ```json
 {
@@ -106,10 +115,11 @@ core/*
 }
 ```
 
-Миграция legacy-данных выполняется однократно при старте `Saves`:
-- Ищутся каталоги `./data` рядом с исполняемым файлом и в корне проекта.
-- Поддерживаются старый формат настроек (`{"color": {"r", "g", "b"}}`) и старый массивный формат наборов (`[version, [theme_name, q1..q5], ...]`), включая `type: 0/1` и варианты выбора в поле `"answer"`.
-- Существующие файлы в `user://` никогда не перезаписываются.
+Миграция legacy-данных выполняется неразрушающе и идемпотентно при старте `Saves`:
+- Если в портативном каталоге ещё нет наборов/настроек, импортируются существующие `user://quizzes/*.json` и `user://settings.json` (исходные файлы в `user://` не удаляются).
+- Плоские файлы старого формата `data/*.json` и `data/settings` в портативном корне конвертируются в `data/quizzes/<id>.json` и `data/settings.json`, после успешной записи исходник переносится в `data/_legacy_backup/`.
+- Поддерживаются старый формат настроек (`{"color": {"r", "g", "b"}}`), частичные настройки и старый массивный формат наборов (`[version, [theme_name, q1..q5], ...]`), включая `type: 0/1` и варианты выбора в поле `"answer"`.
+- Существующие файлы в целевом каталоге никогда не перезаписываются; сигнал `quizzes_changed` испускается не более одного раза.
 
 ## 5. Правила редактора наборов
 
@@ -140,7 +150,7 @@ core/*
 | Модуль | Путь | Ответственность |
 |---|---|---|
 | Игровое ядро | `src/core/**` | Модели, правила, валидация, сериализация, без Godot-зависимостей сцены |
-| Сохранения | `src/services/save_store.gd` | Файловая система, JSON, настройки, миграция |
+| Сохранения и медиа | `src/services/{save_store,media_store,quiz_bundle}.gd` | Портативная ФС, JSON, настройки, миграция, медиа-кэш, `.justquiz` пакеты |
 | Оболочка | `src/services/app.gd`, `src/ui/dialogs/**`, `src/ui/components/toast.*` | Навигация, окно, тосты, настройки |
 | Состояние партии | `src/state/game_state.gd` | Фасад активной/подготавливаемой сессии |
 | Игровые экраны | `src/ui/screens/{menu,team_setup,board,question,results}/**`, `src/ui/components/*_row.*` | Основной игровой цикл |

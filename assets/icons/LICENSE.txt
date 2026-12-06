@@ -1,0 +1,29 @@
+MIT License
+
+Copyright (c) 2026 justgame contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Icons"), to deal
+in the Icons without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Icons, and to permit persons to whom the Icons is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Icons.
+
+THE ICONS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Icon Specifications:
+- Grid: 24x24 viewBox, optical inset 2-3px
+- Stroke: #FFFFFF (tintable via Godot modulate / Theme icon colors), width 1.75px
+- Caps & joins: round / round, fill: none
+- Files: arrow_left, check, chevron_down, chevron_left, chevron_right, copy,
+  download, eye, eye_off, image, maximize, minus, monitor, more, play, plus,
+  search, settings, trash, trophy, upload, users, x
