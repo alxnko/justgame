@@ -44,6 +44,8 @@ const LONG_TEAM_NAMES: Array[String] = [
 var _saves: SaveStore = null
 var _game_state: Node = null
 var _app: Node = null
+var _case_root: String = STORAGE_ROOT
+var _case_counter: int = 0
 var _scenes: Dictionary = {}
 var _stage: Control = null
 
@@ -157,8 +159,13 @@ func _finish() -> void:
 
 func _reset_storage() -> void:
 	_saves.flush_settings()
-	_remove_dir_recursive(STORAGE_ROOT)
-	_saves.set_storage_root(STORAGE_ROOT, [], true)
+	## Deleting one shared root between cases is not reliable on Windows (open
+	## handles leave files behind, and the next case then sees the previous
+	## case's quiz). Give every case a unique, fresh root instead.
+	_case_counter += 1
+	_case_root = "%scase_%d/" % [STORAGE_ROOT, _case_counter]
+	_remove_dir_recursive(_case_root)
+	_saves.set_storage_root(_case_root, [], true)
 	var fresh_settings: AppSettings = _saves.load_settings()
 	fresh_settings.fullscreen = false
 	fresh_settings.ui_scale = 1.0
@@ -174,6 +181,8 @@ func _cleanup_storage() -> void:
 	_game_state.call("clear")
 	if _saves != null and is_instance_valid(_saves):
 		_saves.flush_settings()
+	for index in range(_case_counter, 0, -1):
+		_remove_dir_recursive("%scase_%d/" % [STORAGE_ROOT, index])
 	_remove_dir_recursive(STORAGE_ROOT)
 
 
@@ -484,10 +493,13 @@ func _run_question_cases() -> void:
 		var grid: GridContainer = inst.get_node_or_null("%AnswersGrid") as GridContainer
 		if grid == null or grid.get_child_count() != 4:
 			errs.append("expected 4 choice buttons, got %d" % [grid.get_child_count() if grid != null else -1])
-		elif grid.get_child_count() > 0:
-			var btn: Button = grid.get_child(0) as Button
-			if btn != null:
-				btn.pressed.emit()
+		else:
+			var press_err := _press_answer_option(grid, 0)
+			if not press_err.is_empty():
+				errs.append(press_err)
+			var continue_btn: Button = inst.get_node_or_null("%ContinueButton") as Button
+			if continue_btn == null or not continue_btn.visible:
+				errs.append("picking an option did not surface the continue action")
 		return errs
 	, true)
 
@@ -555,10 +567,13 @@ func _run_question_cases() -> void:
 		var grid: GridContainer = inst.get_node_or_null("%AnswersGrid") as GridContainer
 		if grid == null or grid.get_child_count() != 4:
 			errs.append("expected 4 long choice buttons")
-		elif grid.get_child_count() > 0:
-			var btn: Button = grid.get_child(1) as Button
-			if btn != null:
-				btn.pressed.emit()
+		else:
+			var press_err := _press_answer_option(grid, 1)
+			if not press_err.is_empty():
+				errs.append(press_err)
+			var feedback: Label = inst.get_node_or_null("%FeedbackLabel") as Label
+			if feedback == null or feedback.text.strip_edges().is_empty():
+				errs.append("picking a long option produced no feedback")
 		return errs
 	, true)
 
@@ -705,19 +720,24 @@ func _run_editor_cases() -> void:
 	)
 
 	# Editor opening a 10x10 quiz with long Russian title & content
+	var big_quiz: QuizSet = null
 	await _run_case_across_sizes("editor/open_10x10_long_ru", editor_scene, func() -> String:
 		_reset_storage()
 		var counts: Array[int] = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
-		var big := _make_quiz(LONG_TITLE, counts, true)
-		var res: OperationResult = _saves.save_quiz(big)
+		big_quiz = _make_quiz(LONG_TITLE, counts, true)
+		var res: OperationResult = _saves.save_quiz(big_quiz)
 		if not res.ok:
 			return "save 10x10 failed: %s" % res.message
 		var st: AppSettings = _app.get("settings") as AppSettings
 		if st != null:
-			st.last_quiz_id = big.id
+			st.last_quiz_id = big_quiz.id
 		return ""
 	, func(inst: Control) -> Array[String]:
 		var errs: Array[String] = []
+		## Do not trust list ordering for "which quiz opened": a tie in the
+		## quiz list can surface the demo set instead of the prepared one.
+		if big_quiz != null:
+			inst.call("load_quiz", big_quiz, big_quiz.id)
 		var tabs: TabContainer = inst.get_node_or_null("%ThemeTabs") as TabContainer
 		if tabs == null or tabs.get_tab_count() != 10:
 			errs.append("expected 10 theme tabs in Editor, got %d" % [tabs.get_tab_count() if tabs != null else -1])
@@ -761,6 +781,27 @@ func _run_overlay_cases() -> void:
 # ---------------------------------------------------------------------------
 # Core case runner & layout assertions
 # ---------------------------------------------------------------------------
+
+## Options are ChoiceCards in the restyled question screen, not plain Buttons.
+## Pressing through the card keeps the pick path genuinely exercised; treating a
+## card as a null Button would silently skip it and let a broken screen pass.
+func _press_answer_option(grid: GridContainer, index: int) -> String:
+	if index < 0 or index >= grid.get_child_count():
+		return "no option at index %d" % index
+	var node: Node = grid.get_child(index)
+	if node is ChoiceCard:
+		var card: ChoiceCard = node as ChoiceCard
+		var hit: Button = card.get_hit_button()
+		if hit == null:
+			return "choice card %d has no hit button" % index
+		hit.pressed.emit()
+		return ""
+	var button: Button = node as Button
+	if button == null:
+		return "option %d is neither a Button nor a ChoiceCard" % index
+	button.pressed.emit()
+	return ""
+
 
 func _run_case_across_sizes(
 	case_name: String,
