@@ -205,46 +205,46 @@ static func new_blank(p_title: String = "Новый набор") -> QuizSet:
 	return quiz
 
 
-## Built-in fallback quiz. Kept intentionally close to the original demo set.
+## Built-in fallback quiz. A small, genuinely playable Russian demo set.
 static func create_default() -> QuizSet:
 	var quiz := QuizSet.new()
 	quiz.title = "Демо-набор"
 	quiz.version = CURRENT_CONTENT_VERSION
 
-	quiz.themes.append(_theme("мяу2", [
-		QuestionData.make_choice("какая это тема?", ["1", "2", "3", "4"], 0),
-		QuestionData.make_text("играешь?", "да"),
-		QuestionData.make_text("как создать свои вопросы?", "зайти в редактор"),
-		QuestionData.make_choice("сколько всего вопросов в теме?", ["1", "3", "4", "7"], 0),
-		QuestionData.make_text("сколько всего вопросов", "25"),
+	quiz.themes.append(_theme("История", [
+		QuestionData.make_choice("Первый царь Романовых?", ["Михаил Фёдорович", "Пётр I", "Иван Грозный", "Алексей Михайлович"], 0),
+		QuestionData.make_text("Год падения Константинополя?", "1453"),
+		QuestionData.make_choice("Главная битва войны 1812 года?", ["Куликово", "Полтава", "Невская", "Бородино"], 3),
+		QuestionData.make_text("Кто написал «Историю государства Российского»?", "Карамзин"),
+		QuestionData.make_choice("Кто первым полетел в космос?", ["Спутник", "МКС", "Гагарин", "Луна"], 2),
 	]))
-	quiz.themes.append(_theme("мяу1", [
-		QuestionData.make_text("почему мяу1 второй?", "потому что"),
-		QuestionData.make_text("какой цвет фона всегда?", "не знаю"),
-		QuestionData.make_choice("почему?", ["потому что", "да", "нет", "не знаю"], 0),
-		QuestionData.make_text("как?", "так"),
-		QuestionData.make_text("5?", "4"),
+	quiz.themes.append(_theme("Наука", [
+		QuestionData.make_choice("Какой газ преобладает в воздухе?", ["Аргон", "Азот", "Кислород", "Углекислый газ"], 1),
+		QuestionData.make_text("Формула воды?", "H2O"),
+		QuestionData.make_choice("Самая большая планета?", ["Юпитер", "Сатурн", "Нептун", "Земля"], 0),
+		QuestionData.make_text("Кто открыл тяготение?", "Ньютон"),
+		QuestionData.make_choice("Символ Au?", ["Серебро", "Алюминий", "Аргон", "Золото"], 3),
 	]))
-	quiz.themes.append(_theme("мяу3", [
-		QuestionData.make_text("почему мяу3 третий", "по порядку"),
-		QuestionData.make_choice("сколько всего мяу3?", ["1", "2", "3", "4"], 0),
-		QuestionData.make_text("мяу3 или мяу4", "мяу3"),
-		QuestionData.make_choice("какая тем перед мяу3?", ["мяу2", "мяу1", "мяу4", "мяу5"], 1),
-		QuestionData.make_text("мяу?", "мяу"),
+	quiz.themes.append(_theme("Кино", [
+		QuestionData.make_choice("Первый корейский «Оскар»?", ["Сквозь снег", "Окча", "Паразиты", "Олдбой"], 2),
+		QuestionData.make_text("Нео в «Матрице»?", "Киану Ривз"),
+		QuestionData.make_choice("Режиссёр «Крёстного отца»?", ["Тарантино", "Коппола", "Скорсезе", "Спилберг"], 1),
+		QuestionData.make_text("Режиссёр «Начала»?", "Нолан"),
+		QuestionData.make_choice("Жанр «Властелина колец»?", ["Фэнтези", "Фантастика", "Ужасы", "Вестерн"], 0),
 	]))
-	quiz.themes.append(_theme("мяу4", [
-		QuestionData.make_choice("сколько всего тем?", ["1", "2", "3", "5"], 3),
-		QuestionData.make_text("хм?", "хм"),
-		QuestionData.make_text("2+2=?", "4"),
-		QuestionData.make_choice("4+4=?", ["4", "8", "16", "32"], 1),
-		QuestionData.make_text("аврпа?", "апрапрпао"),
+	quiz.themes.append(_theme("География", [
+		QuestionData.make_choice("Самая высокая гора?", ["К2", "Килиманджаро", "Монблан", "Эверест"], 3),
+		QuestionData.make_text("Столица Франции?", "Париж"),
+		QuestionData.make_choice("Самый большой океан?", ["Индийский", "Сев. Ледовитый", "Тихий", "Атлантический"], 2),
+		QuestionData.make_text("Крупнейшая жаркая пустыня?", "Сахара"),
+		QuestionData.make_choice("Где Мачу-Пикчу?", ["Чили", "Перу", "Мексика", "Бразилия"], 1),
 	]))
-	quiz.themes.append(_theme("мяу5", [
-		QuestionData.make_choice("мяу?", ["мя", "мяк", "мур", "мяф"], 2),
-		QuestionData.make_text("лол?", "не знаю"),
-		QuestionData.make_choice("мяу5?", ["да", "нет", "иногда", "не знаю"], 0),
-		QuestionData.make_text("вопрос 4?", "да"),
-		QuestionData.make_text("вопрос 2", "нет?"),
+	quiz.themes.append(_theme("Спорт", [
+		QuestionData.make_choice("Игроков в команде?", ["11", "10", "9", "12"], 0),
+		QuestionData.make_text("Высшая награда Олимпиады?", "Золото"),
+		QuestionData.make_choice("Где играют шайбой?", ["Баскетбол", "Теннис", "Регби", "Хоккей"], 3),
+		QuestionData.make_text("Колец на флаге?", "5"),
+		QuestionData.make_choice("Рекордсмен по Шлемам?", ["Федерер", "Сампрас", "Джокович", "Надаль"], 2),
 	]))
 
 	return quiz
