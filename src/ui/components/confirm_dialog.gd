@@ -142,7 +142,9 @@ func _apply_dialog_width() -> void:
 	var target_w: float = MAX_DIALOG_WIDTH
 	if available_w > 120.0:
 		target_w = minf(MAX_DIALOG_WIDTH, available_w - 48.0)
-	target_w = maxf(minf(MIN_DIALOG_WIDTH, target_w), target_w)
+	## The clamp used to be a no-op (max(min(MIN, target), target) == target).
+	## Grow to the design minimum only when the viewport can actually hold it.
+	target_w = maxf(target_w, minf(MIN_DIALOG_WIDTH, maxf(0.0, available_w - 48.0)))
 	_dialog_panel.custom_minimum_size = Vector2(target_w, 0.0)
 
 

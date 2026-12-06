@@ -78,8 +78,20 @@ func _ready() -> void:
 	_build_timers()
 	_build_backdrop()
 	_build_overlays()
+	_build_presenter()
 	_connect_window_signals()
 	_apply_settings(true)
+
+
+## The presenter service owns its own native Window and subscribes to App and
+## GameState signals itself. App only has to create it; creation must happen
+## before _apply_settings so an enabled presenter restores with the right theme.
+func _build_presenter() -> void:
+	if presenter_service != null and is_instance_valid(presenter_service):
+		return
+	presenter_service = PresentationService.new()
+	presenter_service.name = "PresentationService"
+	add_child(presenter_service)
 
 
 func _notification(what: int) -> void:

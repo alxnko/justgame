@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://src/ui/screens/board/board.gd" id="1_board"]
+[ext_resource type="PackedScene" path="res://src/ui/components/confirm_dialog.tscn" id="2_confirm"]
 
 [node name="Board" type="Control"]
 layout_mode = 3
@@ -18,22 +19,23 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 28
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 28
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 16
 
 [node name="Page" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="Header" type="HBoxContainer" parent="Margin/Page"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="MenuButton" type="Button" parent="Margin/Page/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 4
 theme_type_variation = &"GhostButton"
 text = "← В меню"
 
@@ -41,15 +43,19 @@ text = "← В меню"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_type_variation = &"TitleLabel"
 text = "Викторина"
 vertical_alignment = 1
+autowrap_mode = 3
 text_overrun_behavior = 3
+max_lines_visible = 2
 
 [node name="TurnChip" type="PanelContainer" parent="Margin/Page/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
+theme_type_variation = &"SoftPanel"
 
 [node name="TurnRow" type="HBoxContainer" parent="Margin/Page/Header/TurnChip"]
 layout_mode = 2
@@ -64,7 +70,9 @@ vertical_alignment = 1
 
 [node name="TurnLabel" type="Label" parent="Margin/Page/Header/TurnChip/TurnRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"MutedLabel"
 text_overrun_behavior = 3
 clip_text = true
@@ -72,7 +80,7 @@ text = "Ходит: Команда 1"
 vertical_alignment = 1
 
 [node name="ProgressBox" type="VBoxContainer" parent="Margin/Page/Header"]
-custom_minimum_size = Vector2(96, 0)
+custom_minimum_size = Vector2(104, 0)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_constants/separation = 4
@@ -86,15 +94,31 @@ horizontal_alignment = 2
 
 [node name="ProgressBar" type="ProgressBar" parent="Margin/Page/Header/ProgressBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 8)
+custom_minimum_size = Vector2(104, 8)
 layout_mode = 2
 max_value = 1.0
 show_percentage = false
 
+[node name="UndoButton" type="Button" parent="Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Отменить последний результат"
+theme_type_variation = &"GhostButton"
+text = "Отменить"
+
+[node name="EndButton" type="Button" parent="Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Завершить игру досрочно и перейти к итогам"
+theme_type_variation = &"DangerButton"
+text = "Завершить"
+
 [node name="Scoreboard" type="HBoxContainer" parent="Margin/Page"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="BoardScroll" type="ScrollContainer" parent="Margin/Page"]
 unique_name_in_owner = true
@@ -103,11 +127,17 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 follow_focus = true
 
-[node name="BoardGrid" type="GridContainer" parent="Margin/Page/BoardScroll"]
-unique_name_in_owner = true
+[node name="Center" type="CenterContainer" parent="Margin/Page/BoardScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
+
+[node name="BoardGrid" type="GridContainer" parent="Margin/Page/BoardScroll/Center"]
+unique_name_in_owner = true
+layout_mode = 2
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
 columns = 1
+
+[node name="ConfirmDialog" parent="." instance=ExtResource("2_confirm")]
+unique_name_in_owner = true

@@ -68,13 +68,24 @@ $Godot = if ($env:GODOT_BIN) { $env:GODOT_BIN } else { "C:\Godot\Godot_v4.7.2-st
    ```powershell
    & $Godot --headless --path . --quit-after 30
    ```
-4. **Automated verification suites** (isolated `user://` test roots; zero failures required):
+4. **Gate runner** (preferred). Runs every suite in parallel with per-process `user://` roots, skips reimport when assets are unchanged, and returns a real exit code:
+   ```powershell
+   powershell -File tools/gate.ps1            # full gate, ~25 s warm on 4 cores
+   powershell -File tools/gate.ps1 -Quick     # boot + core logic only, ~11 s
+   powershell -File tools/gate.ps1 -NoImport  # skip the reimport check
+   powershell -File tools/gate.ps1 -WithBench # add the performance benchmark
+   ```
+   A suite passes only when its exit code is 0, it printed no `[FAIL]`, it printed no `SCRIPT ERROR`, and (except for the boot suite) it printed a summary. Always use the runner for a final gate; the individual commands below exist for debugging one suite.
+
+   Individual suites (all must report zero failures):
    ```powershell
    & $Godot --headless --path . --script res://tools/verify_persistence.gd
    & $Godot --headless --path . --script res://tools/verify_dynamic.gd
    & $Godot --headless --path . --script res://tools/verify_rich_text.gd
    & $Godot --headless --path . --script res://tools/verify_media.gd
+   & $Godot --headless --path . --script res://tools/verify_media_e2e.gd
    & $Godot --headless --path . --script res://tools/verify_theme.gd
+   & $Godot --headless --path . --script res://tools/verify_components.gd
    & $Godot --headless --path . res://tools/ui_smoke.tscn
    ```
 5. **Theme regeneration** (required after editing `src/ui/theme/` or `tools/build_theme.gd`):

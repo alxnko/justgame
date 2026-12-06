@@ -1,0 +1,382 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/ui/presenter/presenter.gd" id="1_presenter"]
+[ext_resource type="Script" path="res://src/ui/components/rich_content_view.gd" id="2_rich"]
+
+[node name="Presenter" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_presenter")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0431373, 0.0470588, 0.0588235, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 24
+
+[node name="Pages" type="Control" parent="Margin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="BoardPage" type="VBoxContainer" parent="Margin/Pages"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Margin/Pages/BoardPage"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="QuizTitle" type="Label" parent="Margin/Pages/BoardPage/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+size_flags_stretch_ratio = 2.0
+theme_type_variation = &"DisplayLabel"
+text = "Викторина"
+vertical_alignment = 1
+autowrap_mode = 3
+max_lines_visible = 2
+text_overrun_behavior = 3
+
+[node name="TurnChip" type="PanelContainer" parent="Margin/Pages/BoardPage/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"SoftPanel"
+
+[node name="TurnRow" type="HBoxContainer" parent="Margin/Pages/BoardPage/Header/TurnChip"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TurnDot" type="Label" parent="Margin/Pages/BoardPage/Header/TurnChip/TurnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DotLabel"
+text = "●"
+vertical_alignment = 1
+
+[node name="TurnLabel" type="Label" parent="Margin/Pages/BoardPage/Header/TurnChip/TurnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TeamNameLabel"
+text = "Ходит: Команда 1"
+vertical_alignment = 1
+autowrap_mode = 3
+max_lines_visible = 3
+text_overrun_behavior = 3
+
+[node name="ProgressLabel" type="Label" parent="Margin/Pages/BoardPage/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ValueLabel"
+text = "0 / 0"
+vertical_alignment = 1
+
+[node name="BoardScroll" type="ScrollContainer" parent="Margin/Pages/BoardPage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BoardGrid" type="GridContainer" parent="Margin/Pages/BoardPage/BoardScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 1
+
+[node name="Scoreboard" type="HBoxContainer" parent="Margin/Pages/BoardPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="QuestionPage" type="VBoxContainer" parent="Margin/Pages"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="QuestionHeader" type="HBoxContainer" parent="Margin/Pages/QuestionPage"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ThemeLabel" type="Label" parent="Margin/Pages/QuestionPage/QuestionHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+size_flags_stretch_ratio = 2.0
+theme_type_variation = &"SubtitleLabel"
+text = "Тема"
+vertical_alignment = 1
+autowrap_mode = 3
+max_lines_visible = 2
+text_overrun_behavior = 3
+
+[node name="ValueLabel" type="Label" parent="Margin/Pages/QuestionPage/QuestionHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ValueLabel"
+text = "+100"
+vertical_alignment = 1
+
+[node name="QuestionTeamChip" type="PanelContainer" parent="Margin/Pages/QuestionPage/QuestionHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"SoftPanel"
+
+[node name="QuestionTeamRow" type="HBoxContainer" parent="Margin/Pages/QuestionPage/QuestionHeader/QuestionTeamChip"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="QuestionTeamDot" type="Label" parent="Margin/Pages/QuestionPage/QuestionHeader/QuestionTeamChip/QuestionTeamRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DotLabel"
+text = "●"
+vertical_alignment = 1
+
+[node name="QuestionTeamLabel" type="Label" parent="Margin/Pages/QuestionPage/QuestionHeader/QuestionTeamChip/QuestionTeamRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TeamNameLabel"
+text = "Отвечает: Команда 1"
+vertical_alignment = 1
+autowrap_mode = 3
+max_lines_visible = 3
+text_overrun_behavior = 3
+
+[node name="QuestionScroll" type="ScrollContainer" parent="Margin/Pages/QuestionPage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="QuestionCenter" type="VBoxContainer" parent="Margin/Pages/QuestionPage/QuestionScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="QuestionContent" type="VBoxContainer" parent="Margin/Pages/QuestionPage/QuestionScroll/QuestionCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("2_rich")
+
+[node name="HiddenAnswerPanel" type="PanelContainer" parent="Margin/Pages/QuestionPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SoftPanel"
+
+[node name="HiddenAnswerLabel" type="Label" parent="Margin/Pages/QuestionPage/HiddenAnswerPanel"]
+layout_mode = 2
+theme_type_variation = &"SubtitleLabel"
+text = "Ведущий пока не открыл ответ"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="AnswerPanel" type="PanelContainer" parent="Margin/Pages/QuestionPage"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"AccentPanel"
+
+[node name="AnswerContentBox" type="VBoxContainer" parent="Margin/Pages/QuestionPage/AnswerPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AnswerCaption" type="Label" parent="Margin/Pages/QuestionPage/AnswerPanel/AnswerContentBox"]
+layout_mode = 2
+theme_type_variation = &"EyebrowLabel"
+text = "ПРАВИЛЬНЫЙ ОТВЕТ"
+horizontal_alignment = 1
+
+[node name="AnswerContent" type="VBoxContainer" parent="Margin/Pages/QuestionPage/AnswerPanel/AnswerContentBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("2_rich")
+
+[node name="ChoiceGrid" type="GridContainer" parent="Margin/Pages/QuestionPage/QuestionScroll/QuestionCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="FeedbackLabel" type="Label" parent="Margin/Pages/QuestionPage"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"FeedbackLabel"
+text = "Верно!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ResultsPage" type="VBoxContainer" parent="Margin/Pages"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ResultsScroll" type="ScrollContainer" parent="Margin/Pages/ResultsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ResultsCenter" type="CenterContainer" parent="Margin/Pages/ResultsPage/ResultsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ResultsContent" type="VBoxContainer" parent="Margin/Pages/ResultsPage/ResultsScroll/ResultsCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="ResultsTitle" type="Label" parent="Margin/Pages/ResultsPage/ResultsScroll/ResultsCenter/ResultsContent"]
+layout_mode = 2
+theme_type_variation = &"DisplayLabel"
+text = "Итоги игры"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ResultsQuizTitle" type="Label" parent="Margin/Pages/ResultsPage/ResultsScroll/ResultsCenter/ResultsContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SubtitleLabel"
+text = "Викторина"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="WinnerCard" type="PanelContainer" parent="Margin/Pages/ResultsPage/ResultsScroll/ResultsCenter/ResultsContent"]
+layout_mode = 2
+theme_type_variation = &"AccentPanel"
+
+[node name="WinnerContent" type="VBoxContainer" parent="Margin/Pages/ResultsPage/ResultsScroll/ResultsCenter/ResultsContent/WinnerCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="WinnerCaption" type="Label" parent="Margin/Pages/ResultsPage/ResultsScroll/ResultsCenter/ResultsContent/WinnerCard/WinnerContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"EyebrowLabel"
+text = "ПОБЕДИТЕЛЬ"
+horizontal_alignment = 1
+
+[node name="WinnerTitle" type="Label" parent="Margin/Pages/ResultsPage/ResultsScroll/ResultsCenter/ResultsContent/WinnerCard/WinnerContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeroLabel"
+text = "Команда 1"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="WinnerScore" type="Label" parent="Margin/Pages/ResultsPage/ResultsScroll/ResultsCenter/ResultsContent/WinnerCard/WinnerContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MegaLabel"
+text = "0 очков"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="WinnerSubtitle" type="Label" parent="Margin/Pages/ResultsPage/ResultsScroll/ResultsCenter/ResultsContent/WinnerCard/WinnerContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SubtitleLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ResultRows" type="VBoxContainer" parent="Margin/Pages/ResultsPage/ResultsScroll/ResultsCenter/ResultsContent"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="IdlePage" type="VBoxContainer" parent="Margin/Pages"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="IdleTitle" type="Label" parent="Margin/Pages/IdlePage"]
+layout_mode = 2
+theme_type_variation = &"HeroLabel"
+text = "justgame"
+horizontal_alignment = 1
+
+[node name="IdleSubtitle" type="Label" parent="Margin/Pages/IdlePage"]
+layout_mode = 2
+theme_type_variation = &"SubtitleLabel"
+text = "Экран готов. Начните игру в окне ведущего."
+horizontal_alignment = 1
+autowrap_mode = 3
