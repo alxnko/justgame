@@ -117,6 +117,32 @@ running), **open** (known, not started), **blocked** (needs something external).
 4. Reconcile the smoke harness with lazy editor tabs and any presenter preview window.
 5. Final independent review, then mark PR #2 ready.
 
+## Merge plan
+
+The PR already targets `main` (`baseRefName: main`, `headRefName: rewrite/godot-4-7`,
+currently `MERGEABLE`, draft). Nothing merges until every gate below is green on
+the final tree.
+
+1. **All slices merged into the branch.** Verified by a worktree audit that hashes
+   every file in each worktree against the integrated tree: the only differences
+   allowed are slices still marked in flight. Last audit: board, editor and
+   presenter only.
+2. **Full suite on the merged branch**: import, boot, persistence, dynamic, rich
+   text, media, media e2e, theme, components, UI smoke at three resolutions.
+3. **Presenter exercised against a live session** (open, sync, reveal gating,
+   close), plus the single-monitor preview path.
+4. **Visual pass** on every screen at three resolutions, with the design-v2
+   blockers fixed.
+5. **Independent read-only review** of the final diff, findings closed.
+6. **Mark PR ready and merge into `main`** with a single squashed commit
+   describing the rewrite. The branch history stays on `rewrite/godot-4-7` for
+   archaeology.
+7. **Post-merge check on `main`**: re-run the suite from a fresh checkout of
+   `main` so the merge result is verified, not just the branch.
+
+Rollback: the merge commit on `main` can be reverted as a unit; the branch is
+kept, so no work is lost by reverting.
+
 ## Blocked on this machine
 
 | Item | Why | What would unblock it |
