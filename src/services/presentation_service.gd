@@ -29,6 +29,8 @@ var _requested_fullscreen: bool = true
 var _host_screen: int = -1
 var _content_scale: float = AppSettings.DEFAULT_PRESENTER_SCALE
 var _palette: DesignPalette = DesignPalette.dark_palette()
+var _display_timer: Timer = null
+var _last_screen_count: int = -1
 
 
 func _ready() -> void:
@@ -38,8 +40,29 @@ func _ready() -> void:
 	_read_app_screen()
 	_read_app_scale()
 	_read_app_palette()
-	if _presenter_enabled_in_settings():
-		_open_from_settings.call_deferred()
+	_start_display_monitor()
+	_connect_state_signals()
+
+
+## The audience window is a session action, not a startup preference: it opens
+## when a game starts on a second display, and the host can toggle it with F10.
+func _connect_state_signals() -> void:
+	var state: Node = get_node_or_null("/root/GameState")
+	if state != null and not state.is_connected("session_started", _on_session_started):
+		state.connect("session_started", _on_session_started)
+
+
+func _on_session_started(_session: GameSession) -> void:
+	_auto_open_if_needed()
+
+
+func _session_active() -> bool:
+	var state: Node = get_node_or_null("/root/GameState")
+	if state == null:
+		return false
+	if state.has_method("has_active_session"):
+		return bool(state.call("has_active_session"))
+	return state.get("session") != null
 
 
 func open(screen_index: int = AppSettings.DEFAULT_PRESENTER_SCREEN, fullscreen: bool = true) -> void:
@@ -170,6 +193,50 @@ func _connect_app_signals() -> void:
 func _connect_app_signal(signal_name: StringName, callback: Callable) -> void:
 	if _app != null and not _app.is_connected(signal_name, callback):
 		_app.connect(signal_name, callback)
+
+
+## Opens the audience window automatically only while a game is running and a
+## second display exists. Nothing about this is persisted.
+func _auto_open_if_needed() -> void:
+	if is_open():
+		return
+	if DisplayServer.get_screen_count() <= 1:
+		return
+	var settings: AppSettings = _app_settings()
+	if settings == null:
+		return
+	open(settings.presenter_screen, true)
+
+
+## Cheap poll: a display plugged in or removed mid-session should open or close
+## the audience window without the host touching settings.
+func _start_display_monitor() -> void:
+	if _display_timer != null and is_instance_valid(_display_timer):
+		return
+	_display_timer = Timer.new()
+	_display_timer.name = "DisplayMonitor"
+	_display_timer.wait_time = 1.5
+	_display_timer.one_shot = false
+	_display_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_display_timer.timeout.connect(_on_display_tick)
+	add_child(_display_timer)
+	_display_timer.start()
+
+
+func _on_display_tick() -> void:
+	var screens := DisplayServer.get_screen_count()
+	if screens == _last_screen_count:
+		return
+	_last_screen_count = screens
+	if screens > 1:
+		if _session_active():
+			_auto_open_if_needed()
+		return
+	var settings: AppSettings = _app_settings()
+	## On a single display an automatic window is pointless; a manual one stays
+	## as a windowed preview so the host can rehearse.
+	if is_open() and settings != null and not settings.presenter_enabled:
+		close()
 
 
 func _open_from_settings() -> void:

@@ -45,7 +45,6 @@ const SERIALIZED_KEYS: Array[String] = [
 	"panel_opacity",
 	"background_image",
 	"background_dim",
-	"presenter_enabled",
 	"presenter_screen",
 	"presenter_fullscreen",
 	"presenter_scale",
@@ -128,7 +127,6 @@ func to_dict() -> Dictionary:
 		"panel_opacity": clampf(panel_opacity, MIN_PANEL_OPACITY, MAX_PANEL_OPACITY),
 		"background_image": _sanitize_bare_filename(background_image),
 		"background_dim": clampf(background_dim, MIN_BACKGROUND_DIM, MAX_BACKGROUND_DIM),
-		"presenter_enabled": presenter_enabled,
 		"presenter_screen": clampi(presenter_screen, DEFAULT_PRESENTER_SCREEN, MAX_PRESENTER_SCREEN),
 		"presenter_fullscreen": presenter_fullscreen,
 		"presenter_scale": clampf(presenter_scale, MIN_PRESENTER_SCALE, MAX_PRESENTER_SCALE),
@@ -183,7 +181,6 @@ static func from_variant(raw: Variant) -> AppSettings:
 		MAX_BACKGROUND_DIM
 	)
 
-	settings.presenter_enabled = _as_bool(data.get("presenter_enabled", false), false)
 	settings.presenter_screen = clampi(
 		_as_int(data.get("presenter_screen", DEFAULT_PRESENTER_SCREEN), DEFAULT_PRESENTER_SCREEN),
 		DEFAULT_PRESENTER_SCREEN,

@@ -81,6 +81,14 @@ func _ready() -> void:
 	_build_presenter()
 	_connect_window_signals()
 	_apply_settings(true)
+	_hint_second_screen.call_deferred()
+
+
+## Suggests the audience window when a second display is present, without
+## turning it on: the host decides, and the state is never persisted.
+func _hint_second_screen() -> void:
+	if DisplayServer.get_screen_count() > 1:
+		toast("Подключён второй экран: F10 откроет экран зрителей")
 
 
 ## The presenter service owns its own native Window and subscribes to App and
@@ -347,7 +355,8 @@ func set_reduced_motion(enabled: bool) -> void:
 
 func set_presenter_enabled(enabled: bool) -> void:
 	settings.presenter_enabled = enabled
-	Saves.save_settings()
+	## Runtime only: the audience window is never restored from settings on the
+	## next launch. Placement preferences (screen, scale) are still remembered.
 	presenter_toggle_requested.emit()
 	settings_changed.emit()
 
