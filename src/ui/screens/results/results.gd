@@ -6,6 +6,8 @@ extends Control
 const RESULT_ROW_SCENE: PackedScene = preload("res://src/ui/components/result_row.tscn")
 const ROW_STAGGER_SEC := 0.05
 const MAX_STAGGERED_ROWS := 6
+## Longest leader list that still fits the one-line tie note above the rows.
+const TIE_NAMES_MAX_CHARS := 28
 
 @onready var _trophy: TextureRect = %Trophy
 @onready var _quiz_title: Label = %QuizTitle
@@ -31,6 +33,7 @@ func _ready() -> void:
 
 	var session := GameState.session
 	_quiz_title.text = session.quiz.title if session.quiz != null else ""
+	_quiz_title.tooltip_text = _quiz_title.text
 	_summary_label.text = _summary_text(session)
 	_populate_results(session)
 	_replay_button.grab_focus()
@@ -54,12 +57,12 @@ func _populate_results(session: GameSession) -> void:
 		child.queue_free()
 
 	_winner_subtitle.text = ""
-	_winner_subtitle.visible = false
 
 	var ranked := session.ranked_teams()
 	if ranked.is_empty():
 		_winner_caption.text = "ИТОГИ ИГРЫ"
 		_winner_title.text = "Нет команд"
+		_winner_title.tooltip_text = _winner_title.text
 		_winner_score.visible = false
 		return
 
@@ -73,12 +76,12 @@ func _populate_results(session: GameSession) -> void:
 				leader_names.append(team.name)
 		_winner_caption.text = "НИЧЬЯ"
 		_winner_title.text = "Ничья"
-		_winner_subtitle.text = "Первое место делят: %s" % ", ".join(leader_names)
-		_winner_subtitle.visible = true
+		_winner_subtitle.text = _tie_subtitle(leader_names)
 	else:
 		var winner := session.winner()
 		_winner_caption.text = "ПОБЕДИТЕЛЬ"
 		_winner_title.text = winner.name
+	_winner_title.tooltip_text = _winner_title.text
 	_winner_score.text = _score_text(top_score)
 	_winner_score.visible = true
 
@@ -97,6 +100,19 @@ func _populate_results(session: GameSession) -> void:
 
 func _score_text(score: int) -> String:
 	return "%d\u00A0%s" % [score, _plural(score, "очко", "очка", "очков")]
+
+
+## One-line tie note: leaders are already ranked below, so only the short list of
+## names is spelled out here; a long list collapses to a count to keep the block
+## to a single line.
+func _tie_subtitle(leader_names: PackedStringArray) -> String:
+	var joined := ", ".join(leader_names)
+	if joined.length() <= TIE_NAMES_MAX_CHARS:
+		return "Первое место делят: %s" % joined
+	return "Первое место делят %d %s" % [
+		leader_names.size(),
+		_plural(leader_names.size(), "команда", "команды", "команд"),
+	]
 
 
 ## Russian plural form for a count: 1 тема / 2 темы / 5 тем.
