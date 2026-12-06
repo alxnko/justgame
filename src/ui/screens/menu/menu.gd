@@ -25,6 +25,26 @@ var _quizzes: Array[QuizSet] = []
 var _team_count_value: int = 2
 
 
+## Russian plural form for a count (1 набор, 2 набора, 5 наборов).
+func _plural_ru(count: int, one: String, few: String, many: String) -> String:
+	var mod100 := count % 100
+	if mod100 >= 11 and mod100 <= 14:
+		return many
+	match count % 10:
+		1:
+			return one
+		2, 3, 4:
+			return few
+		_:
+			return many
+
+
+func _library_summary(playable: int, drafts: int) -> String:
+	var sets: String = _plural_ru(playable, "набор", "набора", "наборов")
+	var drafts_word: String = _plural_ru(drafts, "черновик", "черновика", "черновиков")
+	return "В библиотеке: %d %s, %d %s." % [playable, sets, drafts, drafts_word]
+
+
 func _ready() -> void:
 	_version_label.text = "justgame v%s" % App.VERSION
 	_team_count_value = clampi(App.settings.team_count, 2, 5)
@@ -77,7 +97,7 @@ func _reload_quizzes() -> void:
 func _update_library_state() -> void:
 	var playable := Saves.list_playable_quizzes().size()
 	var drafts := Saves.list_quizzes().size() - playable
-	_library_label.text = "В библиотеке: %d готовых наборов, %d черновиков." % [playable, drafts]
+	_library_label.text = _library_summary(playable, drafts)
 
 
 func _on_quiz_selected(index: int) -> void:

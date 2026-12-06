@@ -12,6 +12,8 @@ const CONFIRM_DIALOG_SCENE: PackedScene = preload("res://src/ui/components/confi
 const CHECK_ICON: Texture2D = preload("res://assets/icons/check.svg")
 
 const CELL_MIN_WIDTH := 112.0
+## 9-10 column boards must still fit a 1280x720 window without a scrollbar.
+const CELL_MIN_WIDTH_DENSE := 96.0
 const CELL_MIN_HEIGHT := 48.0
 const HEADER_MIN_HEIGHT := 54.0
 const SINGLE_COLUMN_MAX_WIDTH := 420.0
@@ -302,7 +304,8 @@ func _apply_grid_metrics() -> void:
 	var cell_width := floorf(
 		(usable_width - float(gap * (_theme_count - 1))) / float(_theme_count)
 	)
-	cell_width = maxf(cell_width, CELL_MIN_WIDTH)
+	var min_width := CELL_MIN_WIDTH_DENSE if _theme_count >= 9 else CELL_MIN_WIDTH
+	cell_width = maxf(cell_width, min_width)
 	var max_width := _max_cell_width(_theme_count)
 	if max_width > 0.0:
 		cell_width = minf(cell_width, max_width)
@@ -330,11 +333,24 @@ func _apply_grid_metrics() -> void:
 	for panel in _header_panels:
 		if is_instance_valid(panel):
 			panel.custom_minimum_size = _header_metrics
+	var dense_font := _dense_font_size()
 	for control in _tile_controls:
 		if is_instance_valid(control):
 			control.custom_minimum_size = _cell_metrics
+			## Board values are the one place where a runtime size step is
+			## required: 32px does not fit 9-10 columns at 1280 wide.
+			if control is Button:
+				(control as Button).add_theme_font_size_override("font_size", dense_font)
 	_board_grid.queue_sort()
 
+
+## Value size steps down as the grid densifies (DESIGN.md 3.2).
+func _dense_font_size() -> int:
+	if _theme_count >= 9 and _question_count >= 9:
+		return 20
+	if _theme_count >= 9 or _question_count >= 9:
+		return 24
+	return 32
 
 func _max_cell_width(theme_count: int) -> float:
 	match theme_count:

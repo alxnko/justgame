@@ -83,6 +83,8 @@ vertical_alignment = 1
 
 [node name="TeamLabel" type="Label" parent="StageMargin/Page/Header/TeamChip/TeamRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 0)
+size_flags_horizontal = 3
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 text = "Отвечает: Команда 1"
