@@ -78,11 +78,6 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Margin/Page/BodyScroll/Body/LeftColumn"]
-layout_mode = 2
-theme_type_variation = &"HeroLabel"
-text = "Своя игра"
-
 [node name="Subtitle" type="Label" parent="Margin/Page/BodyScroll/Body/LeftColumn"]
 layout_mode = 2
 theme_type_variation = &"MutedLabel"

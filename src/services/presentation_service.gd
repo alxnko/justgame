@@ -69,12 +69,16 @@ func open(screen_index: int = AppSettings.DEFAULT_PRESENTER_SCREEN, fullscreen: 
 	_requested_screen = screen_index
 	_requested_fullscreen = fullscreen
 	_ensure_window()
+	_window.visible = true
 	_read_app_scale()
 	_read_app_palette()
 	_apply_window_placement()
 	_presenter.set_host_screen(_host_screen)
-	_presenter.sync_from_state()
 	_window.visible = true
+	## The presenter scene may not be ready yet (opened mid-question), so sync
+	## once more after it has entered the tree.
+	_presenter.sync_from_state.call_deferred()
+	_presenter.sync_from_state()
 
 
 func close() -> void:
@@ -146,10 +150,21 @@ func _apply_window_placement() -> void:
 
 	_window.current_screen = target_screen
 	if use_fullscreen:
+		## A child Window enters real fullscreen inconsistently when it is still
+		## hidden or flagged no-focus, so cover the whole screen borderless: no
+		## title bar, no taskbar, exact screen size. Order matters: screen first,
+		## then geometry, then mode, or Windows re-centres the window.
+		_window.borderless = true
+		_window.current_screen = target_screen
+		_window.mode = Window.MODE_WINDOWED
 		_window.position = DisplayServer.screen_get_position(target_screen)
 		_window.size = DisplayServer.screen_get_size(target_screen)
-		_window.mode = Window.MODE_FULLSCREEN
+		## Without this the Windows taskbar still paints over the borderless window.
+		_window.set_flag(Window.FLAG_ALWAYS_ON_TOP, true)
 		return
+
+	_window.borderless = false
+	_window.set_flag(Window.FLAG_ALWAYS_ON_TOP, false)
 
 	var usable: Rect2i = DisplayServer.screen_get_usable_rect(target_screen)
 	if usable.size.x <= 0 or usable.size.y <= 0:
@@ -295,8 +310,10 @@ func _on_window_close_requested() -> void:
 
 
 func _read_app_screen() -> void:
-	if _app != null and _app.has_method("get_active_screen"):
-		_host_screen = int(_app.call("get_active_screen"))
+	## The operator's current screen is an App.Screen enum, not a monitor index
+	## and not the audience stage. The presenter derives its stage from
+	## GameState instead, so nothing is read from App here.
+	_host_screen = -1
 
 
 func _read_app_scale() -> void:

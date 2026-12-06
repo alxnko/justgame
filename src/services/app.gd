@@ -496,8 +496,11 @@ func _apply_backdrop_appearance() -> void:
 	var has_image := _backdrop_image != null and _backdrop_image.visible and _backdrop_image.texture != null
 	if _backdrop_dim != null:
 		if has_image:
+			## A photo behind text needs a real scrim: the user slider can only
+			## make it darker, never bright enough to hurt readability.
+			var requested_dim := settings.background_dim if settings != null else AppSettings.DEFAULT_BACKGROUND_DIM
 			var dim_alpha := clampf(
-				settings.background_dim if settings != null else AppSettings.DEFAULT_BACKGROUND_DIM,
+				maxf(requested_dim, 0.5),
 				AppSettings.MIN_BACKGROUND_DIM,
 				AppSettings.MAX_BACKGROUND_DIM
 			)

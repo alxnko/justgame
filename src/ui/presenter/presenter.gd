@@ -83,6 +83,7 @@ var _last_answer_correct: bool = false
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_connect_state_signals()
+	sync_from_state()
 	if not resized.is_connected(_on_root_resized):
 		resized.connect(_on_root_resized)
 	_apply_outer_layout()
@@ -142,19 +143,18 @@ func sync_from_state() -> void:
 		if _read_state_bool(state, &"answer_is_revealed", false):
 			_answer_revealed = true
 
-	if _host_screen == SCREEN_RESULTS or (_host_screen < 0 and session.is_finished() and _active_question == null):
+	## Derive the stage from the game state alone, never from the operator's
+	## current screen: the audience window can be opened at any moment (menu,
+	## board, an already revealed question, results) and must show the truth.
+	var question_active: bool = (
+		current != null
+		and not session.is_answered(session.current_theme_index, session.current_question_index)
+	)
+	if session.is_finished():
 		_clear_active_question()
 		_render_results(session)
-	elif _host_screen == SCREEN_BOARD:
-		_clear_active_question()
-		_render_board(session)
-	elif _host_screen == SCREEN_QUESTION and _active_question != null:
+	elif question_active and _active_question != null:
 		_render_question(session)
-	elif current != null or (_active_question != null and _question_resolved):
-		_render_question(session)
-	elif session.is_finished():
-		_clear_active_question()
-		_render_results(session)
 	else:
 		_clear_active_question()
 		_render_board(session)
