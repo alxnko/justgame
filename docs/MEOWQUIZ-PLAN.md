@@ -7,6 +7,8 @@ contract so the work cannot be lost between sessions. Update it as tasks close.
 
 | Question | Decision | Why |
 | --- | --- | --- |
+| Godot or web + Tauri? | **Godot is frozen as the reference build `v1.0-godot`. MeowQuiz is built in Tauri 2 + React and becomes the product.** | The remaining Godot pain (105 MB exe, hand-rolled UI harness, `.tres` theming, second-window hacks) is structural, not fixable by more patches. The spec, schema and design are already engine-agnostic, so a rewrite reuses the expensive thinking and drops the engine friction. |
+| Delete the Godot project? | **No.** Tag it, keep the working `.exe`, keep `rewrite/godot-4-7` for archaeology. | It is a proven fallback for a real event, and it documents the rules and bug fixes the new app must reproduce. |
 | Rebranding now or during review? | **Not now.** Close the Godot branch as `justgame` and tag it. Apply the new brand in the new app. | Renaming strings mid-fix mixes two unrelated changes in one diff and makes the review worthless. The Godot build stays a working backup. |
 | Rebrand in Godot later? | Optional, ~30 minutes: app title, window title, splash, icon, menu eyebrow, `alxnko.dev` footer. | Cheap, but only worth doing if the Godot build will be shown. |
 | Name | **MeowQuiz** (`quiz.alxnko.dev`), with the interface staying serious. | Fits the Meowerse family next to `Meowsenger`; needs no explanation in English or Russian. |
