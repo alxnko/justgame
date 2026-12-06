@@ -104,8 +104,40 @@ func import_media(quiz_id: String, source_path: String) -> OperationResult:
 	return _import_image_to_dir(media_dir(quiz_id), source_path)
 
 
+func import_media_async(quiz_id: String, source_path: String, on_done: Callable) -> void:
+	if not is_safe_quiz_id(quiz_id):
+		var err_res := OperationResult.failure("Некорректный идентификатор набора")
+		if on_done.is_valid():
+			on_done.call_deferred(err_res)
+		return
+	_ensure_regex()
+	var target_dir := media_dir(quiz_id)
+	WorkerThreadPool.add_task(func() -> void:
+		var result := _import_image_to_dir(target_dir, source_path, false)
+		_finish_async_import.call_deferred(target_dir, result, on_done)
+	)
+
+
 func import_background(source_path: String) -> OperationResult:
 	return _import_image_to_dir(backgrounds_dir(), source_path)
+
+
+func import_background_async(source_path: String, on_done: Callable) -> void:
+	_ensure_regex()
+	var target_dir := backgrounds_dir()
+	WorkerThreadPool.add_task(func() -> void:
+		var result := _import_image_to_dir(target_dir, source_path, false)
+		_finish_async_import.call_deferred(target_dir, result, on_done)
+	)
+
+
+func _finish_async_import(target_dir: String, result: OperationResult, on_done: Callable) -> void:
+	if result != null and result.ok and typeof(result.data) == TYPE_STRING:
+		var final_name: String = result.data
+		if not final_name.is_empty():
+			invalidate_path(target_dir.path_join(final_name))
+	if on_done.is_valid():
+		on_done.call(result)
 
 
 func load_media_texture(quiz_id: String, filename: String) -> Texture2D:
@@ -373,7 +405,7 @@ func rollback_media_move(tx: Dictionary) -> void:
 	invalidate_quiz_cache(to_id)
 
 
-func _import_image_to_dir(target_dir: String, source_path: String) -> OperationResult:
+func _import_image_to_dir(target_dir: String, source_path: String, invalidate_cache: bool = true) -> OperationResult:
 	if source_path.strip_edges().is_empty():
 		return OperationResult.failure("Не указан путь к изображению")
 	if not FileAccess.file_exists(source_path):
@@ -436,7 +468,7 @@ func _import_image_to_dir(target_dir: String, source_path: String) -> OperationR
 		if existing_bytes == encoded:
 			return OperationResult.success("Изображение уже добавлено", final_name)
 
-	var tmp_path := target_dir.path_join(".tmp_%s_%d" % [final_name, Time.get_ticks_usec()])
+	var tmp_path := target_dir.path_join(".tmp_%s_%d_%d" % [final_name, Time.get_ticks_usec(), OS.get_thread_caller_id()])
 	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if file == null:
 		var open_err := FileAccess.get_open_error()
@@ -455,7 +487,8 @@ func _import_image_to_dir(target_dir: String, source_path: String) -> OperationR
 		_cleanup_file(tmp_path)
 		return OperationResult.failure("Не удалось сохранить файл изображения: %s" % error_string(replace_err))
 
-	invalidate_path(final_path)
+	if invalidate_cache:
+		invalidate_path(final_path)
 	return OperationResult.success("Изображение сохранено", final_name)
 
 
@@ -481,6 +514,7 @@ func _load_texture_cached(path: String) -> Texture2D:
 	if image == null:
 		return null
 
+	image.generate_mipmaps()
 	var texture := ImageTexture.create_from_image(image)
 	if _cache.size() >= MAX_CACHE_ENTRIES and not _cache_order.is_empty():
 		var oldest: String = _cache_order.pop_front()

@@ -39,7 +39,7 @@ src/core  <--  src/services, src/state  <--  src/ui
   - `PanelContainer`: `CardPanel`, `SoftPanel`, `AccentPanel`
   - `CheckButton`: `FlatCheckButton`
 - **Never hand-edit `src/ui/theme/ui_theme.tres`**: edit `tools/build_theme.gd` and regenerate it.
-- **Encoding & line endings**: UTF-8 without BOM, LF (`* text=auto eol=lf` in `.gitattributes`).
+- **Encoding & line endings**: UTF-8 without BOM, LF (`* text=auto eol=lf` in `.gitattributes`). Never rewrite `.gd`/`.tscn`/`.tres` through PowerShell `Set-Content`, `Out-File`, or `>` redirection: PowerShell 5.1 reads UTF-8 as ANSI and silently mangles Cyrillic. Use the file edit tools; if scripting is unavoidable, read/write with `[System.IO.File]::ReadAllText/WriteAllText` and an explicit `UTF8Encoding($false)`.
 - **Language**: all user-facing UI text, toasts, and validation messages are in Russian; code identifiers, comments, and developer docs are in English.
 
 ## Verification Commands
@@ -56,25 +56,28 @@ $Godot = if ($env:GODOT_BIN) { $env:GODOT_BIN } else { "C:\Godot\Godot_v4.7.2-st
    ```powershell
    & $Godot --headless --path . --import
    ```
-2. **Per-script static parse check (`--check-only` loop)** across `src/` and `tools/`:
+2. **Per-script static parse check (`--check-only`)** on pure scripts (scripts without bare `App`/`Saves`/`GameState` autoload identifiers; Godot `--script` does not mount project autoloads, so autoload-dependent scripts are verified by `--quit-after 30` and `tools/ui_smoke.tscn`):
    ```powershell
-   $failed = @()
-   Get-ChildItem -Path src, tools -Recurse -Filter *.gd | ForEach-Object {
+   Get-ChildItem -Path src/core, src/ui/theme, tools -Recurse -Filter *.gd | ForEach-Object {
        $rel = $_.FullName.Substring((Get-Location).Path.Length + 1).Replace('\', '/')
        & $Godot --headless --path . --check-only --script "res://$rel"
-       if ($LASTEXITCODE -ne 0) { $failed += $rel }
+       if ($LASTEXITCODE -ne 0) { throw "Parse failed: $rel" }
    }
-   if ($failed.Count -gt 0) { throw "Parse failed: $($failed -join ', ')" }
    ```
-3. **Headless smoke run** (boots main scene + autoloads `Saves`, `GameState`, `App` for 30 frames; inspect output for any `SCRIPT ERROR` or `ERROR:`):
+3. **Headless smoke run** (boots main scene + autoloads `Saves`, `GameState`, `App` for 30 frames; compiles every preloaded screen and reports any `SCRIPT ERROR` or `ERROR:`):
    ```powershell
    & $Godot --headless --path . --quit-after 30
    ```
-4. **Persistence + compatibility suite** (isolated `user://` test root, 82 assertions, prints size/timing metrics):
+4. **Automated verification suites** (isolated `user://` test roots; zero failures required):
    ```powershell
    & $Godot --headless --path . --script res://tools/verify_persistence.gd
+   & $Godot --headless --path . --script res://tools/verify_dynamic.gd
+   & $Godot --headless --path . --script res://tools/verify_rich_text.gd
+   & $Godot --headless --path . --script res://tools/verify_media.gd
+   & $Godot --headless --path . --script res://tools/verify_theme.gd
+   & $Godot --headless --path . res://tools/ui_smoke.tscn
    ```
-5. **Theme regeneration** (required after editing `tools/build_theme.gd`):
+5. **Theme regeneration** (required after editing `src/ui/theme/` or `tools/build_theme.gd`):
    ```powershell
    & $Godot --headless --path . --script res://tools/build_theme.gd
    ```
@@ -87,8 +90,7 @@ $Godot = if ($env:GODOT_BIN) { $env:GODOT_BIN } else { "C:\Godot\Godot_v4.7.2-st
 
 A change is done only when verified with command output:
 
-- Every `.gd` file in `src/` and `tools/` passes `--check-only` with exit code `0`.
-- Headless smoke run completes with zero `SCRIPT ERROR` / parse / preload errors.
+- Pure scripts pass `--check-only` with exit code `0`, and `--quit-after 30` + `tools/ui_smoke.tscn` compile and exercise all autoload-dependent screens with zero `SCRIPT ERROR` / parse / preload errors.
 - UI layout works cleanly without clipping or overflow at `960x540` (minimum window size), `1280x720` (base viewport), and `1920x1080`.
 - Quiz drafts persist and reload cleanly: `Saves.save_quiz()` saves structurally valid unfinished drafts (`validate_structure()`), `Saves.list_quizzes()` keeps drafts visible in the editor, and `Saves.list_playable_quizzes()` restricts the main menu to complete sets (`is_playable()`).
 - No legacy-bug regressions: legacy `./data` migration never overwrites newer `user://` data, duplicate team names are disambiguated, quiz IDs strip forbidden path characters, `F11`/`Alt+Enter` fullscreen goes through `App`, and UI never bypasses `Saves`/`App`.

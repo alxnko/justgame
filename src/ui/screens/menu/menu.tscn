@@ -20,13 +20,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 48
-theme_override_constants/margin_top = 28
+theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 48
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_bottom = 12
 
 [node name="Page" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 6
 
 [node name="TopBar" type="HBoxContainer" parent="Margin/Page"]
 layout_mode = 2
@@ -63,7 +63,7 @@ size_flags_vertical = 3
 unique_name_in_owner = true
 custom_minimum_size = Vector2(600, 0)
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Margin/Page/Center/Content"]
 layout_mode = 2
@@ -180,6 +180,8 @@ size_flags_horizontal = 3
 [node name="ShortcutHint" type="Label" parent="Margin/Page/Footer"]
 layout_mode = 2
 theme_type_variation = &"HintLabel"
+text_overrun_behavior = 3
+clip_text = true
 text = "Enter — играть  ·  F11 — полный экран"
 vertical_alignment = 1
 

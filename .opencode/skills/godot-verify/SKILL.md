@@ -35,26 +35,26 @@ Expect exit code `0` and `Тема сохранена: res://src/ui/theme/ui_the
 
 Expect exit code `0` and no resource import errors.
 
-### 3. Per-script `--check-only` parse loop (required for every code change)
+### 3. Per-script `--check-only` parse loop (pure scripts)
 
-Check all `.gd` scripts in `src/` and `tools/` (or run on touched files first as a fast check, then run the full loop before finishing):
+Godot's `--script` mode does not register project autoloads (`Saves`, `GameState`, `App`), so run `--check-only` across pure scripts (`src/core/`, `src/ui/theme/`, `src/services/{save_store,media_store,quiz_bundle}.gd`, `tools/`) and verify autoload-dependent screens via Steps 4 & 5:
 
 ```powershell
 $failed = @()
-Get-ChildItem -Path src, tools -Recurse -Filter *.gd | ForEach-Object {
+Get-ChildItem -Path src/core, src/ui/theme, tools -Recurse -Filter *.gd | ForEach-Object {
     $rel = $_.FullName.Substring((Get-Location).Path.Length + 1).Replace('\', '/')
     & $Godot --headless --path . --check-only --script "res://$rel"
     if ($LASTEXITCODE -ne 0) { $failed += $rel }
 }
 if ($failed.Count -gt 0) { throw "Parse failed: $($failed -join ', ')" }
-Write-Host "All scripts parsed cleanly."
+Write-Host "All pure scripts parsed cleanly."
 ```
 
 Expect zero failures and zero `SCRIPT ERROR` lines.
 
 ### 4. Headless smoke run (required before finishing)
 
-Boots the main scene (`res://src/ui/screens/menu/menu.tscn`) and autoloads (`Saves`, `GameState`, `App`), ticks 30 frames, and quits:
+Boots the main scene (`res://src/ui/screens/menu/menu.tscn`) and autoloads (`Saves`, `GameState`, `App`), compiles every preloaded screen, ticks 30 frames, and quits:
 
 ```powershell
 & $Godot --headless --path . --quit-after 30
@@ -63,14 +63,20 @@ Boots the main scene (`res://src/ui/screens/menu/menu.tscn`) and autoloads (`Sav
 Inspect both stdout and stderr:
 - Exit code must be `0`.
 - Must contain zero `SCRIPT ERROR`, `Parse Error`, or missing preload errors.
-- Note: if a screen in `App.SCENES` is intentionally not yet implemented on an early rewrite branch, report the exact preload error explicitly rather than ignoring it.
 
-### 5. Manual UI & behavioral check (optional / when UI or persistence changed)
+### 5. Automated verification suites & UI smoke harness
 
-`tools/` does not currently contain a screenshot-capture script or automated test runner. When UI or save behavior changed, verify interactively (or explicitly report "not run interactively"):
-- Layout cleanly adapts at `960x540`, `1280x720`, and `1920x1080` with no clipped Russian labels or broken focus.
-- Draft quiz saves via `Saves.save_quiz()`, remains editable in `Saves.list_quizzes()`, and stays hidden from `Saves.list_playable_quizzes()` until complete.
-- Fullscreen toggle (`F11` / `Alt+Enter`) and settings dialog work through `App`.
+```powershell
+& $Godot --headless --path . --script res://tools/verify_persistence.gd
+& $Godot --headless --path . --script res://tools/verify_dynamic.gd
+& $Godot --headless --path . --script res://tools/verify_rich_text.gd
+& $Godot --headless --path . --script res://tools/verify_media.gd
+& $Godot --headless --path . --script res://tools/verify_theme.gd
+& $Godot --headless --path . res://tools/ui_smoke.tscn
+```
+
+- All suites exit `0` with zero `[FAIL]` lines.
+- `ui_smoke.tscn` exercises all six screens, dialogs, and components at `960x540`, `1280x720`, and `1920x1080`.
 
 ## Report Format
 

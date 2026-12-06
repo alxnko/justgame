@@ -37,6 +37,9 @@ static func parse(text: String) -> Array[RichTextRun]:
 	var runs: Array[RichTextRun] = []
 	if text.is_empty():
 		return runs
+	if not text.contains("[[img:"):
+		_append_text(runs, text)
+		return runs
 	_ensure_regexes()
 
 	var cursor := 0
@@ -65,6 +68,8 @@ static func parse(text: String) -> Array[RichTextRun]:
 ## Unique media filenames referenced by a rich-text string, in first-use order.
 static func image_refs(text: String) -> PackedStringArray:
 	var refs := PackedStringArray()
+	if not text.contains("[[img:"):
+		return refs
 	var seen: Dictionary = {}
 	for run in parse(text):
 		if not run.is_image():
@@ -83,7 +88,11 @@ static func refs_from_quiz(quiz: QuizSet) -> PackedStringArray:
 	if quiz == null:
 		return refs
 	for theme in quiz.themes:
+		if theme == null:
+			continue
 		for question in theme.questions:
+			if question == null:
+				continue
 			_append_refs(question.text, refs, seen)
 			_append_refs(question.answer, refs, seen)
 			for option in question.options:
@@ -92,6 +101,8 @@ static func refs_from_quiz(quiz: QuizSet) -> PackedStringArray:
 
 
 static func has_images(text: String) -> bool:
+	if not text.contains("[[img:"):
+		return false
 	for run in parse(text):
 		if run.is_image():
 			return true
@@ -100,6 +111,8 @@ static func has_images(text: String) -> bool:
 
 ## True when the field contains at least one image and no visible text.
 static func is_image_only(text: String) -> bool:
+	if not text.contains("[[img:"):
+		return false
 	var found_image := false
 	for run in parse(text):
 		if run.is_image():
@@ -109,7 +122,33 @@ static func is_image_only(text: String) -> bool:
 	return found_image
 
 
+## True ONLY when the field has strictly one image run and all text runs are whitespace-only.
+static func is_single_image_only(text: String) -> bool:
+	if not text.contains("[[img:"):
+		return false
+	var image_count := 0
+	for run in parse(text):
+		if run.is_image():
+			image_count += 1
+			if image_count > 1:
+				return false
+		elif not run.text.strip_edges().is_empty():
+			return false
+	return image_count == 1
+
+
+## True when the field has at least one valid image token or non-whitespace literal text.
+static func has_meaningful_content(text: String) -> bool:
+	if not text.contains("[[img:"):
+		return not text.strip_edges().is_empty()
+	if has_images(text):
+		return true
+	return not plain_text(text).is_empty()
+
+
 static func first_image(text: String) -> String:
+	if not text.contains("[[img:"):
+		return ""
 	for run in parse(text):
 		if run.is_image():
 			return run.file
@@ -118,6 +157,11 @@ static func first_image(text: String) -> String:
 
 ## Text with image tokens removed, suitable for lists, tooltips and validation.
 static func plain_text(text: String) -> String:
+	if not text.contains("[[img:"):
+		if text.is_empty():
+			return ""
+		_ensure_regexes()
+		return _space_regex.sub(text, " ", true).strip_edges()
 	var joined := ""
 	for run in parse(text):
 		if run.is_text():

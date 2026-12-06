@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Persisted application preferences. File I/O lives in SaveStore.
 
-const DEFAULT_BACKGROUND := Color("#141722")
+const DEFAULT_BACKGROUND := Color("#0B0C0F")
 const DEFAULT_ACCENT := Color("#F5B544")
 const DEFAULT_UI_SCALE := 1.0
 const MIN_UI_SCALE := 0.8
@@ -24,6 +24,9 @@ const MAX_BACKGROUND_DIM := 0.85
 
 const DEFAULT_PRESENTER_SCREEN := -1
 const MAX_PRESENTER_SCREEN := 32
+const DEFAULT_PRESENTER_SCALE := 1.2
+const MIN_PRESENTER_SCALE := 0.8
+const MAX_PRESENTER_SCALE := 2.0
 
 const DEFAULT_WINDOW_SIZE := Vector2i(1280, 720)
 const MIN_WINDOW_SIZE := Vector2i(960, 540)
@@ -45,6 +48,7 @@ const SERIALIZED_KEYS: Array[String] = [
 	"presenter_enabled",
 	"presenter_screen",
 	"presenter_fullscreen",
+	"presenter_scale",
 	"window_size",
 	"window_position",
 	"reduced_motion",
@@ -64,6 +68,7 @@ var background_dim: float = DEFAULT_BACKGROUND_DIM
 var presenter_enabled: bool = false
 var presenter_screen: int = DEFAULT_PRESENTER_SCREEN
 var presenter_fullscreen: bool = true
+var presenter_scale: float = DEFAULT_PRESENTER_SCALE
 var window_size: Vector2i = DEFAULT_WINDOW_SIZE
 var window_position: Vector2i = DEFAULT_WINDOW_POSITION
 var reduced_motion: bool = false
@@ -83,6 +88,7 @@ func reset() -> void:
 	presenter_enabled = false
 	presenter_screen = DEFAULT_PRESENTER_SCREEN
 	presenter_fullscreen = true
+	presenter_scale = DEFAULT_PRESENTER_SCALE
 	window_size = DEFAULT_WINDOW_SIZE
 	window_position = DEFAULT_WINDOW_POSITION
 	reduced_motion = false
@@ -103,6 +109,7 @@ func clone() -> AppSettings:
 	copy.presenter_enabled = presenter_enabled
 	copy.presenter_screen = presenter_screen
 	copy.presenter_fullscreen = presenter_fullscreen
+	copy.presenter_scale = presenter_scale
 	copy.window_size = window_size
 	copy.window_position = window_position
 	copy.reduced_motion = reduced_motion
@@ -124,6 +131,7 @@ func to_dict() -> Dictionary:
 		"presenter_enabled": presenter_enabled,
 		"presenter_screen": clampi(presenter_screen, DEFAULT_PRESENTER_SCREEN, MAX_PRESENTER_SCREEN),
 		"presenter_fullscreen": presenter_fullscreen,
+		"presenter_scale": clampf(presenter_scale, MIN_PRESENTER_SCALE, MAX_PRESENTER_SCALE),
 		"window_size": [window_size.x, window_size.y],
 		"window_position": [window_position.x, window_position.y],
 		"reduced_motion": reduced_motion,
@@ -136,58 +144,64 @@ static func from_variant(raw: Variant) -> AppSettings:
 		return settings
 
 	var data: Dictionary = raw
-	var raw_background: Variant = data.get("background", "")
-	if typeof(raw_background) == TYPE_STRING and not str(raw_background).is_empty():
-		settings.background_color = Color.from_string(str(raw_background), DEFAULT_BACKGROUND)
+	var raw_background := _as_string(data.get("background", ""), "")
+	if not raw_background.is_empty():
+		settings.background_color = Color.from_string(raw_background, DEFAULT_BACKGROUND)
 	elif data.has("color") and typeof(data["color"]) == TYPE_DICTIONARY:
 		# Legacy settings: {"color": {"r": 0.1, "g": 0.1, "b": 0.1}}
 		var color_data: Dictionary = data["color"]
 		settings.background_color = Color(
-			float(color_data.get("r", 0.0)),
-			float(color_data.get("g", 0.0)),
-			float(color_data.get("b", 0.0)),
+			_as_float(color_data.get("r", 0.0), 0.0),
+			_as_float(color_data.get("g", 0.0), 0.0),
+			_as_float(color_data.get("b", 0.0), 0.0),
 			1.0
 		)
 
-	settings.fullscreen = bool(data.get("fullscreen", false))
-	settings.ui_scale = clampf(float(data.get("ui_scale", DEFAULT_UI_SCALE)), MIN_UI_SCALE, MAX_UI_SCALE)
-	settings.team_count = clampi(int(data.get("team_count", 2)), 2, 5)
-	settings.last_quiz_id = str(data.get("last_quiz_id", ""))
+	settings.fullscreen = _as_bool(data.get("fullscreen", false), false)
+	settings.ui_scale = clampf(_as_float(data.get("ui_scale", DEFAULT_UI_SCALE), DEFAULT_UI_SCALE), MIN_UI_SCALE, MAX_UI_SCALE)
+	settings.team_count = clampi(_as_int(data.get("team_count", 2), 2), 2, 5)
+	settings.last_quiz_id = _as_string(data.get("last_quiz_id", ""), "")
 
-	var raw_theme_mode: Variant = data.get("theme_mode", DEFAULT_THEME_MODE)
-	if typeof(raw_theme_mode) == TYPE_STRING:
-		settings.theme_mode = _normalize_theme_mode(str(raw_theme_mode))
+	var raw_theme_mode := _as_string(data.get("theme_mode", DEFAULT_THEME_MODE), DEFAULT_THEME_MODE)
+	settings.theme_mode = _normalize_theme_mode(raw_theme_mode)
 
-	var raw_accent: Variant = data.get("accent", "")
-	if typeof(raw_accent) == TYPE_STRING and not str(raw_accent).is_empty():
-		settings.accent_color = Color.from_string(str(raw_accent), DEFAULT_ACCENT)
+	var raw_accent := _as_string(data.get("accent", ""), "")
+	if not raw_accent.is_empty():
+		settings.accent_color = Color.from_string(raw_accent, DEFAULT_ACCENT)
 
-	var raw_opacity: Variant = data.get("panel_opacity", DEFAULT_PANEL_OPACITY)
-	if typeof(raw_opacity) == TYPE_INT or typeof(raw_opacity) == TYPE_FLOAT:
-		settings.panel_opacity = clampf(float(raw_opacity), MIN_PANEL_OPACITY, MAX_PANEL_OPACITY)
+	settings.panel_opacity = clampf(
+		_as_float(data.get("panel_opacity", DEFAULT_PANEL_OPACITY), DEFAULT_PANEL_OPACITY),
+		MIN_PANEL_OPACITY,
+		MAX_PANEL_OPACITY
+	)
 
-	var raw_bg_image: Variant = data.get("background_image", "")
-	if typeof(raw_bg_image) == TYPE_STRING:
-		settings.background_image = _sanitize_bare_filename(str(raw_bg_image))
+	settings.background_image = _sanitize_bare_filename(_as_string(data.get("background_image", ""), ""))
 
-	var raw_bg_dim: Variant = data.get("background_dim", DEFAULT_BACKGROUND_DIM)
-	if typeof(raw_bg_dim) == TYPE_INT or typeof(raw_bg_dim) == TYPE_FLOAT:
-		settings.background_dim = clampf(float(raw_bg_dim), MIN_BACKGROUND_DIM, MAX_BACKGROUND_DIM)
+	settings.background_dim = clampf(
+		_as_float(data.get("background_dim", DEFAULT_BACKGROUND_DIM), DEFAULT_BACKGROUND_DIM),
+		MIN_BACKGROUND_DIM,
+		MAX_BACKGROUND_DIM
+	)
 
-	settings.presenter_enabled = bool(data.get("presenter_enabled", false))
-
-	var raw_presenter_screen: Variant = data.get("presenter_screen", DEFAULT_PRESENTER_SCREEN)
-	if typeof(raw_presenter_screen) == TYPE_INT or typeof(raw_presenter_screen) == TYPE_FLOAT:
-		settings.presenter_screen = clampi(int(raw_presenter_screen), DEFAULT_PRESENTER_SCREEN, MAX_PRESENTER_SCREEN)
-
-	settings.presenter_fullscreen = bool(data.get("presenter_fullscreen", true))
+	settings.presenter_enabled = _as_bool(data.get("presenter_enabled", false), false)
+	settings.presenter_screen = clampi(
+		_as_int(data.get("presenter_screen", DEFAULT_PRESENTER_SCREEN), DEFAULT_PRESENTER_SCREEN),
+		DEFAULT_PRESENTER_SCREEN,
+		MAX_PRESENTER_SCREEN
+	)
+	settings.presenter_fullscreen = _as_bool(data.get("presenter_fullscreen", true), true)
+	settings.presenter_scale = clampf(
+		_as_float(data.get("presenter_scale", DEFAULT_PRESENTER_SCALE), DEFAULT_PRESENTER_SCALE),
+		MIN_PRESENTER_SCALE,
+		MAX_PRESENTER_SCALE
+	)
 
 	var raw_window_size: Variant = data.get("window_size", null)
 	if typeof(raw_window_size) == TYPE_ARRAY:
 		var size_arr: Array = raw_window_size
-		if size_arr.size() >= 2:
-			var w: int = int(size_arr[0])
-			var h: int = int(size_arr[1])
+		if size_arr.size() >= 2 and _is_numeric(size_arr[0]) and _is_numeric(size_arr[1]):
+			var w := _as_int(size_arr[0], 0)
+			var h := _as_int(size_arr[1], 0)
 			if w > 0 and h > 0:
 				settings.window_size = Vector2i(
 					clampi(w, MIN_WINDOW_SIZE.x, MAX_WINDOW_SIZE.x),
@@ -197,15 +211,15 @@ static func from_variant(raw: Variant) -> AppSettings:
 	var raw_window_pos: Variant = data.get("window_position", null)
 	if typeof(raw_window_pos) == TYPE_ARRAY:
 		var pos_arr: Array = raw_window_pos
-		if pos_arr.size() >= 2:
-			var x: int = int(pos_arr[0])
-			var y: int = int(pos_arr[1])
+		if pos_arr.size() >= 2 and _is_numeric(pos_arr[0]) and _is_numeric(pos_arr[1]):
+			var x := _as_int(pos_arr[0], DEFAULT_WINDOW_POSITION.x)
+			var y := _as_int(pos_arr[1], DEFAULT_WINDOW_POSITION.y)
 			settings.window_position = Vector2i(
 				clampi(x, -MAX_WINDOW_COORD, MAX_WINDOW_COORD),
 				clampi(y, -MAX_WINDOW_COORD, MAX_WINDOW_COORD)
 			)
 
-	settings.reduced_motion = bool(data.get("reduced_motion", false))
+	settings.reduced_motion = _as_bool(data.get("reduced_motion", false), false)
 	return settings
 
 
@@ -229,3 +243,50 @@ static func _sanitize_bare_filename(name: String) -> String:
 	if cleaned.contains("\n") or cleaned.contains("\r") or cleaned.contains("\t"):
 		return ""
 	return cleaned
+
+
+static func _is_numeric(value: Variant) -> bool:
+	var t := typeof(value)
+	if t == TYPE_INT:
+		return true
+	if t == TYPE_FLOAT:
+		var f: float = value
+		return not is_nan(f) and not is_inf(f)
+	return false
+
+
+static func _as_string(value: Variant, fallback: String = "") -> String:
+	var t := typeof(value)
+	if t == TYPE_STRING:
+		return value
+	if t == TYPE_STRING_NAME:
+		return String(value)
+	return fallback
+
+
+static func _as_int(value: Variant, fallback: int = 0) -> int:
+	var t := typeof(value)
+	if t == TYPE_INT:
+		return value
+	if t == TYPE_FLOAT:
+		var f: float = value
+		if is_nan(f) or is_inf(f):
+			return fallback
+		return int(f)
+	return fallback
+
+
+static func _as_float(value: Variant, fallback: float = 0.0) -> float:
+	var t := typeof(value)
+	if t == TYPE_FLOAT or t == TYPE_INT:
+		var f: float = float(value)
+		if is_nan(f) or is_inf(f):
+			return fallback
+		return f
+	return fallback
+
+
+static func _as_bool(value: Variant, fallback: bool = false) -> bool:
+	if typeof(value) == TYPE_BOOL:
+		return value
+	return fallback

@@ -1,6 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://src/ui/dialogs/settings_dialog.gd" id="1_settings"]
+[ext_resource type="Texture2D" path="res://assets/icons/x.svg" id="2_icon_x"]
+[ext_resource type="Texture2D" path="res://assets/icons/image.svg" id="3_icon_image"]
+[ext_resource type="Texture2D" path="res://assets/icons/monitor.svg" id="4_icon_monitor"]
 
 [node name="SettingsDialog" type="Control"]
 visible = false
@@ -20,7 +23,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.0196078, 0.027451, 0.0509804, 0.68)
+color = Color(0, 0, 0, 0.58)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -33,13 +36,13 @@ mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(560, 0)
+custom_minimum_size = Vector2(680, 480)
 layout_mode = 2
-theme_type_variation = &"CardPanel"
+theme_type_variation = &"DialogPanel"
 
 [node name="Content" type="VBoxContainer" parent="Center/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 
 [node name="Header" type="HBoxContainer" parent="Center/Panel/Content"]
 layout_mode = 2
@@ -51,46 +54,236 @@ theme_type_variation = &"TitleLabel"
 text = "Настройки"
 vertical_alignment = 1
 
-[node name="Spacer" type="Control" parent="Center/Panel/Content/Header"]
+[node name="HeaderSpacer" type="Control" parent="Center/Panel/Content/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="CloseButton" type="Button" parent="Center/Panel/Content/Header"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(36, 36)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
+tooltip_text = "Закрыть (Esc)"
 theme_type_variation = &"IconButton"
-text = "×"
-tooltip_text = "Закрыть"
+icon = ExtResource("2_icon_x")
+icon_alignment = 1
 
-[node name="Line1" type="HSeparator" parent="Center/Panel/Content"]
-layout_mode = 2
-
-[node name="ScreenTitle" type="Label" parent="Center/Panel/Content"]
-layout_mode = 2
-theme_type_variation = &"CaptionLabel"
-text = "ЭКРАН"
-
-[node name="FullscreenToggle" type="CheckButton" parent="Center/Panel/Content"]
+[node name="Tabs" type="TabContainer" parent="Center/Panel/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"FlatCheckButton"
-text = "Полноэкранный режим  ·  F11"
-alignment = 0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+current_tab = 0
+clip_tabs = false
 
-[node name="ScaleRow" type="HBoxContainer" parent="Center/Panel/Content"]
+[node name="AppearanceTab" type="ScrollContainer" parent="Center/Panel/Content/Tabs"]
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+metadata/_tab_index = 0
+
+[node name="Margin" type="MarginContainer" parent="Center/Panel/Content/Tabs/AppearanceTab"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_right = 8
+
+[node name="Body" type="VBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 14
 
-[node name="ScaleLabel" type="Label" parent="Center/Panel/Content/ScaleRow"]
+[node name="ThemeModeRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ThemeModeLabel" type="Label" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/ThemeModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text = "Режим темы"
+vertical_alignment = 1
+
+[node name="ThemeModeOption" type="OptionButton" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/ThemeModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 44)
+layout_mode = 2
+clip_text = true
+
+[node name="AccentRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="AccentLabel" type="Label" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/AccentRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text = "Цвет акцента"
+vertical_alignment = 1
+
+[node name="AccentControls" type="HBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/AccentRow"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AccentSwatches" type="HBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/AccentRow/AccentControls"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AccentPicker" type="ColorPickerButton" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/AccentRow/AccentControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 36)
+layout_mode = 2
+tooltip_text = "Свой цвет акцента"
+edit_alpha = false
+
+[node name="BackgroundColorRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackgroundColorLabel" type="Label" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/BackgroundColorRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text = "Цвет фона"
+vertical_alignment = 1
+
+[node name="BackgroundControls" type="HBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/BackgroundColorRow"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BackgroundSwatches" type="HBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/BackgroundColorRow/BackgroundControls"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BackgroundPicker" type="ColorPickerButton" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/BackgroundColorRow/BackgroundControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 36)
+layout_mode = 2
+tooltip_text = "Свой цвет фона"
+edit_alpha = false
+
+[node name="BgImageSection" type="VBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BgImageHeader" type="HBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/BgImageSection"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BgImageLabel" type="Label" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/BgImageSection/BgImageHeader"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Фоновое изображение"
+vertical_alignment = 1
+
+[node name="BgImageStatus" type="Label" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/BgImageSection/BgImageHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallLabel"
+text = "Не выбрано"
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="BgImageActions" type="HBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/BgImageSection"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BgImagePickButton" type="Button" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/BgImageSection/BgImageActions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SecondaryButton"
+text = "Выбрать файл..."
+icon = ExtResource("3_icon_image")
+
+[node name="BgImageClearButton" type="Button" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/BgImageSection/BgImageActions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "Убрать"
+
+[node name="BgDimRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BgDimLabel" type="Label" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/BgDimRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Затемнение фона"
+vertical_alignment = 1
+
+[node name="BgDimSlider" type="HSlider" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/BgDimRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 0.85
+step = 0.05
+value = 0.35
+
+[node name="BgDimValue" type="Label" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/BgDimRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_type_variation = &"ValueLabel"
+text = "35%"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="OpacityRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="OpacityLabel" type="Label" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/OpacityRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Прозрачность панелей"
+vertical_alignment = 1
+
+[node name="OpacitySlider" type="HSlider" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/OpacityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.55
+max_value = 1.0
+step = 0.01
+value = 0.96
+
+[node name="OpacityValue" type="Label" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/OpacityRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_type_variation = &"ValueLabel"
+text = "96%"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="ScaleRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ScaleLabel" type="Label" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/ScaleRow"]
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 text = "Масштаб интерфейса"
 vertical_alignment = 1
 
-[node name="ScaleSlider" type="HSlider" parent="Center/Panel/Content/ScaleRow"]
+[node name="ScaleSlider" type="HSlider" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/ScaleRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 28)
+custom_minimum_size = Vector2(120, 28)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -99,67 +292,265 @@ max_value = 1.4
 step = 0.05
 value = 1.0
 
-[node name="ScaleValue" type="Label" parent="Center/Panel/Content/ScaleRow"]
+[node name="ScaleValue" type="Label" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body/ScaleRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(58, 0)
+custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
 theme_type_variation = &"ValueLabel"
 text = "100%"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="Line2" type="HSeparator" parent="Center/Panel/Content"]
+[node name="ReducedMotionToggle" type="CheckButton" parent="Center/Panel/Content/Tabs/AppearanceTab/Margin/Body"]
+unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"FlatCheckButton"
+text = "Уменьшить анимацию"
+alignment = 0
 
-[node name="LookTitle" type="Label" parent="Center/Panel/Content"]
-layout_mode = 2
-theme_type_variation = &"CaptionLabel"
-text = "ОФОРМЛЕНИЕ"
-
-[node name="ColorRow" type="HBoxContainer" parent="Center/Panel/Content"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="ColorLabel" type="Label" parent="Center/Panel/Content/ColorRow"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-text = "Цвет фона"
-vertical_alignment = 1
-
-[node name="Spacer2" type="Control" parent="Center/Panel/Content/ColorRow"]
+[node name="DisplayTab" type="ScrollContainer" parent="Center/Panel/Content/Tabs"]
+visible = false
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+metadata/_tab_index = 1
 
-[node name="BackgroundPicker" type="ColorPickerButton" parent="Center/Panel/Content/ColorRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 36)
+[node name="Margin" type="MarginContainer" parent="Center/Panel/Content/Tabs/DisplayTab"]
 layout_mode = 2
-text = "Выбрать цвет"
-edit_alpha = false
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_right = 8
 
-[node name="Hint" type="Label" parent="Center/Panel/Content"]
+[node name="Body" type="VBoxContainer" parent="Center/Panel/Content/Tabs/DisplayTab/Margin"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="FullscreenRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="FullscreenToggle" type="CheckButton" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body/FullscreenRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"FlatCheckButton"
+text = "Полноэкранный режим"
+alignment = 0
+
+[node name="FullscreenHint" type="Label" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body/FullscreenRow"]
 layout_mode = 2
 theme_type_variation = &"HintLabel"
-text = "Alt+Enter или F11 переключают полноэкранный режим в любой момент."
+text = "F11 / Alt+Enter"
+vertical_alignment = 1
+
+[node name="DisplayModeRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DisplayModeLabel" type="Label" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body/DisplayModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text = "Режим показа"
+vertical_alignment = 1
+
+[node name="DisplayModeOption" type="OptionButton" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body/DisplayModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(250, 44)
+layout_mode = 2
+clip_text = true
+
+[node name="MonitorRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MonitorLabel" type="Label" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body/MonitorRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text = "Монитор для игроков"
+vertical_alignment = 1
+
+[node name="MonitorOption" type="OptionButton" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body/MonitorRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(250, 44)
+layout_mode = 2
+clip_text = true
+
+[node name="SingleMonitorHint" type="Label" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "Обнаружен 1 монитор — экран игроков откроется в отдельном окне предпросмотра"
 autowrap_mode = 3
+
+[node name="PresenterFullscreenToggle" type="CheckButton" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FlatCheckButton"
+text = "Экран игроков во весь экран"
+alignment = 0
+
+[node name="PresenterScaleRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PresenterScaleLabel" type="Label" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body/PresenterScaleRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Масштаб экрана игроков"
+vertical_alignment = 1
+
+[node name="PresenterScaleSlider" type="HSlider" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body/PresenterScaleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.8
+max_value = 2.0
+step = 0.05
+value = 1.2
+
+[node name="PresenterScaleValue" type="Label" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body/PresenterScaleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_type_variation = &"ValueLabel"
+text = "120%"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="PresenterActionRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PresenterToggleButton" type="Button" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body/PresenterActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SecondaryButton"
+text = "Открыть экран игроков (F10)"
+icon = ExtResource("4_icon_monitor")
+
+[node name="PresenterStatusPill" type="PanelContainer" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body/PresenterActionRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SoftPanel"
+
+[node name="PresenterStatusLabel" type="Label" parent="Center/Panel/Content/Tabs/DisplayTab/Margin/Body/PresenterActionRow/PresenterStatusPill"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Выключен"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StorageTab" type="ScrollContainer" parent="Center/Panel/Content/Tabs"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+metadata/_tab_index = 2
+
+[node name="Margin" type="MarginContainer" parent="Center/Panel/Content/Tabs/StorageTab"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_right = 8
+
+[node name="Body" type="VBoxContainer" parent="Center/Panel/Content/Tabs/StorageTab/Margin"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="StorageModeRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/StorageTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StorageModeTitle" type="Label" parent="Center/Panel/Content/Tabs/StorageTab/Margin/Body/StorageModeRow"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Режим хранения"
+vertical_alignment = 1
+
+[node name="StorageModeBadge" type="PanelContainer" parent="Center/Panel/Content/Tabs/StorageTab/Margin/Body/StorageModeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SoftPanel"
+
+[node name="StorageModeLabel" type="Label" parent="Center/Panel/Content/Tabs/StorageTab/Margin/Body/StorageModeRow/StorageModeBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallLabel"
+text = "Портативный режим (рядом с игрой)"
+autowrap_mode = 3
+vertical_alignment = 1
+
+[node name="StoragePathSection" type="VBoxContainer" parent="Center/Panel/Content/Tabs/StorageTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StoragePathTitle" type="Label" parent="Center/Panel/Content/Tabs/StorageTab/Margin/Body/StoragePathSection"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Каталог данных"
+
+[node name="StoragePathRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/StorageTab/Margin/Body/StoragePathSection"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StoragePathEdit" type="LineEdit" parent="Center/Panel/Content/Tabs/StorageTab/Margin/Body/StoragePathSection/StoragePathRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+editable = false
+
+[node name="OpenFolderButton" type="Button" parent="Center/Panel/Content/Tabs/StorageTab/Margin/Body/StoragePathSection/StoragePathRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SecondaryButton"
+text = "Открыть папку"
+
+[node name="StorageStatsLabel" type="Label" parent="Center/Panel/Content/Tabs/StorageTab/Margin/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "Версия 1.0.0"
+autowrap_mode = 3
+
+[node name="ResetRow" type="HBoxContainer" parent="Center/Panel/Content/Tabs/StorageTab/Margin/Body"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ResetButton" type="Button" parent="Center/Panel/Content/Tabs/StorageTab/Margin/Body/ResetRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+text = "Сбросить настройки"
+
+[node name="ResetSpacer" type="Control" parent="Center/Panel/Content/Tabs/StorageTab/Margin/Body/ResetRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="Footer" type="HBoxContainer" parent="Center/Panel/Content"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="ResetButton" type="Button" parent="Center/Panel/Content/Footer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"GhostButton"
-text = "Сбросить"
-
-[node name="Spacer3" type="Control" parent="Center/Panel/Content/Footer"]
+[node name="FooterSpacer" type="Control" parent="Center/Panel/Content/Footer"]
 layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="DoneButton" type="Button" parent="Center/Panel/Content/Footer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(140, 44)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
 text = "Готово"

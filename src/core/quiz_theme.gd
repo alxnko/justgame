@@ -25,6 +25,9 @@ func validate_structure(prefix: String) -> PackedStringArray:
 		label = "Тема"
 	if questions.size() < MIN_QUESTIONS or questions.size() > MAX_QUESTIONS:
 		errors.append("%s: должно быть от %d до %d вопросов" % [label, MIN_QUESTIONS, MAX_QUESTIONS])
+	for index in questions.size():
+		if questions[index] == null:
+			errors.append("%s, вопрос %d: отсутствует объект вопроса" % [label, index + 1])
 	return errors
 
 
@@ -37,7 +40,10 @@ func validation_errors(prefix: String) -> PackedStringArray:
 		errors.append("%s: не заполнено название темы" % label)
 	errors.append_array(validate_structure(label))
 	for index in questions.size():
-		errors.append_array(questions[index].validation_errors("%s, вопрос %d" % [label, index + 1]))
+		var question := questions[index]
+		if question == null:
+			continue
+		errors.append_array(question.validation_errors("%s, вопрос %d" % [label, index + 1]))
 	return errors
 
 
@@ -46,13 +52,15 @@ func clone() -> QuizTheme:
 	copy.name = name
 	copy.questions.clear()
 	for question in questions:
-		copy.questions.append(question.clone())
+		copy.questions.append(question.clone() if question != null else null)
 	return copy
 
 
 func to_dict() -> Dictionary:
 	var question_dicts: Array = []
 	for question in questions:
+		if question == null:
+			continue
 		question_dicts.append(question.to_dict())
 	return {
 		"name": name,
@@ -68,16 +76,54 @@ static func from_variant(raw: Variant) -> QuizTheme:
 	if typeof(raw) == TYPE_ARRAY:
 		var values: Array = raw
 		if not values.is_empty():
-			theme.name = str(values[0])
+			theme.name = _as_string(values[0], "")
 			for index in range(1, values.size()):
 				theme.questions.append(QuestionData.from_variant(values[index]))
 		return theme
 
 	if typeof(raw) == TYPE_DICTIONARY:
 		var data: Dictionary = raw
-		theme.name = str(data.get("name", ""))
+		theme.name = _as_string(data.get("name", ""), "")
 		var raw_questions: Variant = data.get("questions", [])
 		if typeof(raw_questions) == TYPE_ARRAY:
-			for item in raw_questions:
+			var questions_arr: Array = raw_questions
+			for item in questions_arr:
 				theme.questions.append(QuestionData.from_variant(item))
 	return theme
+
+
+static func _as_string(value: Variant, fallback: String = "") -> String:
+	var t := typeof(value)
+	if t == TYPE_STRING:
+		return value
+	if t == TYPE_STRING_NAME:
+		return String(value)
+	return fallback
+
+
+static func _as_int(value: Variant, fallback: int = 0) -> int:
+	var t := typeof(value)
+	if t == TYPE_INT:
+		return value
+	if t == TYPE_FLOAT:
+		var f: float = value
+		if is_nan(f) or is_inf(f):
+			return fallback
+		return int(f)
+	return fallback
+
+
+static func _as_float(value: Variant, fallback: float = 0.0) -> float:
+	var t := typeof(value)
+	if t == TYPE_FLOAT or t == TYPE_INT:
+		var f: float = float(value)
+		if is_nan(f) or is_inf(f):
+			return fallback
+		return f
+	return fallback
+
+
+static func _as_bool(value: Variant, fallback: bool = false) -> bool:
+	if typeof(value) == TYPE_BOOL:
+		return value
+	return fallback

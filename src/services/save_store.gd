@@ -23,6 +23,11 @@ const LEGACY_BACKUP_DIR_NAME := "_legacy_backup"
 const QUIZ_EXTENSION := ".json"
 const SETTINGS_SAVE_DEBOUNCE_SEC := 0.4
 const MAX_ID_LENGTH := 80
+const WINDOWS_RESERVED_NAMES: Array[String] = [
+	"con", "prn", "aux", "nul",
+	"com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
+	"lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+]
 
 var settings: AppSettings
 var last_error: String = ""
@@ -59,6 +64,7 @@ var _storage_fallback: bool = false
 var _legacy_dirs_override: Array[String] = []
 var _use_legacy_dirs_override: bool = false
 var _quiz_cache: Dictionary = {}
+var _summary_cache: Dictionary = {}
 var _media: MediaStore = MediaStore.new()
 var _settings_save_timer: Timer
 var _settings_dirty: bool = false
@@ -96,6 +102,7 @@ func set_storage_root(root: String, legacy_dirs: Array[String] = [], override_le
 	_legacy_dirs_override = legacy_dirs.duplicate()
 	_use_legacy_dirs_override = override_legacy_dirs
 	_quiz_cache.clear()
+	_summary_cache.clear()
 	_media.set_root(_storage_root)
 	_ensure_directories()
 
@@ -106,6 +113,7 @@ func probe_portable_root(portable_candidate: String, fallback_root: String = FAL
 	flush_settings()
 	_apply_portable_or_fallback(portable_candidate, fallback_root)
 	_quiz_cache.clear()
+	_summary_cache.clear()
 	_media.set_root(_storage_root)
 	_ensure_directories()
 	return _is_portable
@@ -125,6 +133,7 @@ func reset_stats() -> void:
 
 func clear_cache() -> void:
 	_quiz_cache.clear()
+	_summary_cache.clear()
 	_media.clear_cache()
 
 
@@ -187,6 +196,10 @@ func import_media(quiz_id: String, source_path: String) -> OperationResult:
 	return _media.import_media(quiz_id, source_path)
 
 
+func import_media_async(quiz_id: String, source_path: String, on_done: Callable) -> void:
+	_media.import_media_async(quiz_id, source_path, on_done)
+
+
 func load_media_texture(quiz_id: String, filename: String) -> Texture2D:
 	var tex := _media.load_media_texture(quiz_id, filename)
 	_sync_media_stats()
@@ -207,6 +220,10 @@ func background_path(filename: String) -> String:
 
 func import_background(source_path: String) -> OperationResult:
 	return _media.import_background(source_path)
+
+
+func import_background_async(source_path: String, on_done: Callable) -> void:
+	_media.import_background_async(source_path, on_done)
 
 
 func load_background_texture(filename: String) -> Texture2D:
@@ -331,15 +348,20 @@ func list_quizzes() -> Array[QuizSet]:
 	var quizzes_dir := _quizzes_dir()
 	if not DirAccess.dir_exists_absolute(quizzes_dir):
 		_quiz_cache.clear()
+		_summary_cache.clear()
 		return quizzes
 
 	var seen_keys: Dictionary = {}
 	for file_name in DirAccess.get_files_at(quizzes_dir):
-		if not file_name.ends_with(QUIZ_EXTENSION):
+		if not file_name.to_lower().ends_with(QUIZ_EXTENSION):
 			continue
-		var id := file_name.get_basename()
-		seen_keys[_safe_id(id)] = true
-		var quiz := _load_quiz_internal(id, true)
+		var id := file_name.left(file_name.length() - QUIZ_EXTENSION.length())
+		if id.strip_edges().is_empty():
+			continue
+		var path := quizzes_dir.path_join(file_name)
+		var cache_key := file_name.to_lower()
+		seen_keys[cache_key] = true
+		var quiz := _load_quiz_from_path(id, path, cache_key, true)
 		if quiz != null:
 			quizzes.append(quiz)
 
@@ -355,6 +377,93 @@ func list_quizzes() -> Array[QuizSet]:
 		return a.title.to_lower() < b.title.to_lower()
 	)
 	return quizzes
+
+
+## Lightweight quiz metadata list cached by (path, mtime, size) without cloning full QuizSets.
+func list_quiz_summaries() -> Array[Dictionary]:
+	var summaries: Array[Dictionary] = []
+	var quizzes_dir := _quizzes_dir()
+	if not DirAccess.dir_exists_absolute(quizzes_dir):
+		_summary_cache.clear()
+		return summaries
+
+	var seen_keys: Dictionary = {}
+	var now_sec := int(Time.get_unix_time_from_system())
+	for file_name in DirAccess.get_files_at(quizzes_dir):
+		if not file_name.to_lower().ends_with(QUIZ_EXTENSION):
+			continue
+		var id := file_name.left(file_name.length() - QUIZ_EXTENSION.length())
+		if id.strip_edges().is_empty():
+			continue
+		var path := quizzes_dir.path_join(file_name)
+		var cache_key := file_name.to_lower()
+		seen_keys[cache_key] = true
+
+		var size := FileAccess.get_size(path)
+		if size <= 0:
+			_summary_cache.erase(cache_key)
+			continue
+		var mtime := FileAccess.get_modified_time(path)
+
+		if _summary_cache.has(cache_key):
+			var s_entry: Dictionary = _summary_cache[cache_key]
+			if int(s_entry["mtime"]) == mtime and int(s_entry["size"]) == size and str(s_entry["path"]) == path and str(s_entry["id"]) == id:
+				var cached_summary: Dictionary = s_entry["data"]
+				summaries.append(cached_summary.duplicate())
+				continue
+
+		var summary_dict: Dictionary = {}
+		if _quiz_cache.has(cache_key):
+			var q_entry: Dictionary = _quiz_cache[cache_key]
+			if int(q_entry["mtime"]) == mtime and int(q_entry["size"]) == size and str(q_entry["path"]) == path and str(q_entry["id"]) == id:
+				var cached_quiz: QuizSet = q_entry["quiz"]
+				summary_dict = _build_quiz_summary(cached_quiz)
+
+		if summary_dict.is_empty():
+			var loaded := _load_quiz_from_path(id, path, cache_key, true)
+			if loaded == null:
+				_summary_cache.erase(cache_key)
+				continue
+			summary_dict = _build_quiz_summary(loaded)
+			# Re-read mtime/size in case _load_quiz_from_path upgraded the file.
+			mtime = FileAccess.get_modified_time(path)
+			size = FileAccess.get_size(path)
+
+		if mtime > 0 and size > 0 and mtime < now_sec:
+			_summary_cache[cache_key] = {
+				"id": id,
+				"path": path,
+				"mtime": mtime,
+				"size": size,
+				"data": summary_dict.duplicate(),
+			}
+		else:
+			_summary_cache.erase(cache_key)
+		summaries.append(summary_dict)
+
+	var stale_keys: Array[String] = []
+	for cached_key in _summary_cache.keys():
+		var key_str := str(cached_key)
+		if not seen_keys.has(key_str):
+			stale_keys.append(key_str)
+	for stale_key in stale_keys:
+		_summary_cache.erase(stale_key)
+
+	summaries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return str(a.get("title", "")).to_lower() < str(b.get("title", "")).to_lower()
+	)
+	return summaries
+
+
+func _build_quiz_summary(quiz: QuizSet) -> Dictionary:
+	return {
+		"id": quiz.id,
+		"title": quiz.title,
+		"summary": quiz.summary_text(),
+		"theme_count": quiz.themes.size(),
+		"question_count": quiz.total_questions(),
+		"playable": quiz.is_playable(),
+	}
 
 
 ## The menu only offers finished quizzes. The editor uses list_quizzes() so
@@ -373,27 +482,45 @@ func load_quiz(id: String) -> QuizSet:
 
 func _load_quiz_internal(id: String, known_existing: bool) -> QuizSet:
 	last_error = ""
-	var safe_id := _safe_id(id)
+	if id.strip_edges().is_empty():
+		last_error = "Не указан идентификатор набора"
+		return null
 	var path := quiz_path(id)
 	if not known_existing and not FileAccess.file_exists(path):
-		_quiz_cache.erase(safe_id)
+		var actual_file := _find_existing_quiz_filename(id)
+		if actual_file.is_empty():
+			_invalidate_quiz_cache(id)
+			last_error = "Набор «%s» не найден" % id
+			return null
+		path = _quizzes_dir().path_join(actual_file)
+	var cache_key := path.get_file().to_lower()
+	return _load_quiz_from_path(id, path, cache_key, known_existing)
+
+
+func _load_quiz_from_path(id: String, path: String, cache_key: String, known_existing: bool) -> QuizSet:
+	last_error = ""
+	if not known_existing and not FileAccess.file_exists(path):
+		_quiz_cache.erase(cache_key)
+		_summary_cache.erase(cache_key)
 		last_error = "Набор «%s» не найден" % id
 		return null
 
 	var size := FileAccess.get_size(path)
 	if size < 0:
-		_quiz_cache.erase(safe_id)
+		_quiz_cache.erase(cache_key)
+		_summary_cache.erase(cache_key)
 		last_error = "Набор «%s» не найден" % id
 		return null
 	if size == 0:
-		_quiz_cache.erase(safe_id)
+		_quiz_cache.erase(cache_key)
+		_summary_cache.erase(cache_key)
 		last_error = "Файл пуст: %s" % path
 		return null
 
 	var mtime := FileAccess.get_modified_time(path)
-	if _quiz_cache.has(safe_id):
-		var entry: Dictionary = _quiz_cache[safe_id]
-		if int(entry["mtime"]) == mtime and int(entry["size"]) == size and str(entry["path"]) == path and str(entry["id"]) == id:
+	if _quiz_cache.has(cache_key):
+		var entry: Dictionary = _quiz_cache[cache_key]
+		if int(entry["mtime"]) == mtime and int(entry["size"]) == size and str(entry["path"]).to_lower() == path.to_lower() and str(entry["id"]) == id:
 			save_stats["cache_hits"] = int(save_stats["cache_hits"]) + 1
 			var cached_quiz: QuizSet = entry["quiz"]
 			return cached_quiz.clone()
@@ -402,15 +529,23 @@ func _load_quiz_internal(id: String, known_existing: bool) -> QuizSet:
 
 	var raw_text := FileAccess.get_file_as_string(path)
 	if raw_text.is_empty():
-		_quiz_cache.erase(safe_id)
+		_quiz_cache.erase(cache_key)
+		_summary_cache.erase(cache_key)
 		last_error = "Файл пуст: %s" % path
 		return null
 
 	var raw: Variant = _parse_json(raw_text, path)
 	if raw == null:
-		_quiz_cache.erase(safe_id)
+		_quiz_cache.erase(cache_key)
+		_summary_cache.erase(cache_key)
 		if last_error.is_empty():
 			last_error = "Не удалось прочитать набор «%s»" % id
+		return null
+
+	if _has_corrupt_quiz_entries(raw):
+		_quiz_cache.erase(cache_key)
+		_summary_cache.erase(cache_key)
+		last_error = "Файл набора «%s» содержит повреждённые записи" % id
 		return null
 
 	var quiz := QuizSet.from_variant(raw, id)
@@ -418,7 +553,8 @@ func _load_quiz_internal(id: String, known_existing: bool) -> QuizSet:
 	if quiz.title.strip_edges().is_empty():
 		quiz.title = id
 	if not quiz.validate_structure().is_empty():
-		_quiz_cache.erase(safe_id)
+		_quiz_cache.erase(cache_key)
+		_summary_cache.erase(cache_key)
 		last_error = "Файл набора «%s» повреждён или неполный" % id
 		return null
 
@@ -438,7 +574,7 @@ func _load_quiz_internal(id: String, known_existing: bool) -> QuizSet:
 	# same second with the exact same byte length (Git's racy-clean rule).
 	var now_sec := int(Time.get_unix_time_from_system())
 	if mtime > 0 and size > 0 and mtime < now_sec:
-		_quiz_cache[safe_id] = {
+		_quiz_cache[cache_key] = {
 			"id": id,
 			"path": path,
 			"mtime": mtime,
@@ -446,7 +582,7 @@ func _load_quiz_internal(id: String, known_existing: bool) -> QuizSet:
 			"quiz": quiz.clone(),
 		}
 	else:
-		_quiz_cache.erase(safe_id)
+		_quiz_cache.erase(cache_key)
 
 	return quiz
 
@@ -458,22 +594,26 @@ func save_quiz(quiz: QuizSet, previous_id: String = "") -> OperationResult:
 		return OperationResult.failure("Проверьте набор: %s" % structure_errors[0])
 
 	var target_id := make_id(quiz.title)
-	var same_case_insensitive := not previous_id.is_empty() and previous_id.to_lower() == target_id.to_lower()
+	var same_case_insensitive := not previous_id.is_empty() and _safe_id(previous_id).to_lower() == target_id.to_lower()
 	if previous_id != target_id and not same_case_insensitive and quiz_exists(target_id):
 		return OperationResult.failure("Набор «%s» уже существует" % quiz.title)
 
 	var renamed := false
+	var renamed_from_path := ""
 	if same_case_insensitive and previous_id != target_id and quiz_exists(previous_id):
-		var rename_error := DirAccess.rename_absolute(quiz_path(previous_id), quiz_path(target_id))
-		if rename_error == OK:
-			renamed = true
+		var prev_file := _find_existing_quiz_filename(previous_id)
+		renamed_from_path = _quizzes_dir().path_join(prev_file) if not prev_file.is_empty() else quiz_path(previous_id)
+		var rename_error := DirAccess.rename_absolute(renamed_from_path, quiz_path(target_id))
+		if rename_error != OK:
+			return OperationResult.failure("Не удалось переименовать файл набора: %s" % error_string(rename_error))
+		renamed = true
 
 	var media_tx: Dictionary = {"ok": true, "mode": "none"}
 	if not previous_id.is_empty() and previous_id != target_id:
 		media_tx = _media.move_quiz_media(previous_id, target_id)
 		if not bool(media_tx.get("ok", false)):
 			if renamed:
-				DirAccess.rename_absolute(quiz_path(target_id), quiz_path(previous_id))
+				DirAccess.rename_absolute(quiz_path(target_id), renamed_from_path)
 			return OperationResult.failure(str(media_tx.get("error", "Не удалось перенести медиафайлы набора")))
 
 	var writes_before := int(save_stats["writes"])
@@ -481,7 +621,7 @@ func save_quiz(quiz: QuizSet, previous_id: String = "") -> OperationResult:
 	if not write_result.ok:
 		_media.rollback_media_move(media_tx)
 		if renamed:
-			DirAccess.rename_absolute(quiz_path(target_id), quiz_path(previous_id))
+			DirAccess.rename_absolute(quiz_path(target_id), renamed_from_path)
 		return write_result
 	var wrote := int(save_stats["writes"]) > writes_before
 
@@ -489,7 +629,8 @@ func save_quiz(quiz: QuizSet, previous_id: String = "") -> OperationResult:
 
 	var deleted_previous := false
 	if not previous_id.is_empty() and not same_case_insensitive:
-		if quiz_exists(previous_id) and _delete_file(quiz_path(previous_id)):
+		var old_path := _resolve_existing_quiz_path(previous_id)
+		if not old_path.is_empty() and _delete_file(old_path):
 			deleted_previous = true
 
 	_invalidate_quiz_cache(previous_id)
@@ -531,7 +672,10 @@ func duplicate_quiz(id: String) -> OperationResult:
 func delete_quiz(id: String) -> OperationResult:
 	if not quiz_exists(id):
 		return OperationResult.failure("Набор не найден")
-	if not _delete_file(quiz_path(id)):
+	var target_path := _resolve_existing_quiz_path(id)
+	if target_path.is_empty():
+		target_path = quiz_path(id)
+	if not _delete_file(target_path):
 		return OperationResult.failure("Не удалось удалить набор")
 	_media.delete_quiz_media(id)
 	_invalidate_quiz_cache(id)
@@ -540,7 +684,34 @@ func delete_quiz(id: String) -> OperationResult:
 
 
 func quiz_exists(id: String) -> bool:
-	return not id.is_empty() and FileAccess.file_exists(quiz_path(id))
+	if id.strip_edges().is_empty():
+		return false
+	if FileAccess.file_exists(quiz_path(id)):
+		return true
+	return not _find_existing_quiz_filename(id).is_empty()
+
+
+func _find_existing_quiz_filename(id: String) -> String:
+	if id.strip_edges().is_empty():
+		return ""
+	var quizzes_dir := _quizzes_dir()
+	if not DirAccess.dir_exists_absolute(quizzes_dir):
+		return ""
+	var target_lower := (_safe_id(id) + QUIZ_EXTENSION).to_lower()
+	for file_name in DirAccess.get_files_at(quizzes_dir):
+		if file_name.to_lower() == target_lower:
+			return file_name
+	return ""
+
+
+func _resolve_existing_quiz_path(id: String) -> String:
+	var actual_file := _find_existing_quiz_filename(id)
+	if not actual_file.is_empty():
+		return _quizzes_dir().path_join(actual_file)
+	var fallback_path := quiz_path(id)
+	if FileAccess.file_exists(fallback_path):
+		return fallback_path
+	return ""
 
 
 func quiz_path(id: String) -> String:
@@ -606,6 +777,8 @@ func load_settings() -> AppSettings:
 		return settings
 
 	settings = AppSettings.from_variant(raw)
+	if settings == null:
+		settings = AppSettings.new()
 	if _needs_settings_upgrade(raw, raw_text):
 		var writes_before := int(save_stats["writes"])
 		var upgrade_result := _write_json(path, settings.to_dict())
@@ -651,22 +824,64 @@ func _on_settings_save_timeout() -> void:
 	flush_settings()
 
 
+# ---------------------------------------------------------------------------
+# Session snapshot persistence (<storage_root>/session.json)
+# ---------------------------------------------------------------------------
+
+func session_path() -> String:
+	if _storage_root == "user://":
+		return "user://session.json"
+	return _storage_root.path_join("session.json")
+
+
+func save_session(session: GameSession) -> OperationResult:
+	if session == null or session.quiz == null or session.teams.is_empty():
+		return OperationResult.failure("Некорректная сессия для сохранения")
+	return _write_json(session_path(), session.to_dict())
+
+
+func load_session() -> GameSession:
+	var path := session_path()
+	if not FileAccess.file_exists(path):
+		return null
+	var raw: Variant = _read_json(path)
+	if raw == null:
+		return null
+	return GameSession.from_variant(raw)
+
+
+func clear_session() -> void:
+	_delete_file(session_path())
+
+
+func has_saved_session() -> bool:
+	var path := session_path()
+	if not FileAccess.file_exists(path):
+		return false
+	if FileAccess.get_size(path) <= 0:
+		return false
+	return load_session() != null
+
+
 func _sync_media_stats() -> void:
 	save_stats["media_cache_hits"] = _media.cache_hits
 	save_stats["media_cache_misses"] = _media.cache_misses
 
 
 func _invalidate_quiz_cache(id: String) -> void:
-	if id.is_empty():
+	if id.strip_edges().is_empty():
 		return
-	var target_lower := _safe_id(id).to_lower()
+	var target_lower := (_safe_id(id) + QUIZ_EXTENSION).to_lower()
+	var raw_lower := (id + QUIZ_EXTENSION).to_lower()
 	var keys_to_erase: Array[String] = []
 	for key in _quiz_cache.keys():
 		var key_str := str(key)
-		if key_str.to_lower() == target_lower:
+		if key_str == target_lower or key_str == raw_lower:
 			keys_to_erase.append(key_str)
 	for key_str in keys_to_erase:
 		_quiz_cache.erase(key_str)
+	_summary_cache.erase(target_lower)
+	_summary_cache.erase(raw_lower)
 
 
 func _safe_id(id: String) -> String:
@@ -674,7 +889,17 @@ func _safe_id(id: String) -> String:
 	safe = safe.rstrip(" .")
 	if safe.is_empty():
 		safe = "набор"
+	if _is_windows_reserved_name(safe):
+		safe = "_" + safe
 	return safe
+
+
+static func _is_windows_reserved_name(name: String) -> bool:
+	var base := name
+	var dot_idx := base.find(".")
+	if dot_idx >= 0:
+		base = base.left(dot_idx)
+	return WINDOWS_RESERVED_NAMES.has(base.strip_edges().to_lower())
 
 
 func _read_json(path: String) -> Variant:
@@ -703,10 +928,112 @@ func _is_pretty_json(raw_text: String) -> bool:
 
 
 func _needs_quiz_upgrade(raw: Variant, raw_text: String) -> bool:
+	if _is_future_schema(raw):
+		return false
+	if _has_corrupt_quiz_entries(raw) or _has_unrecognized_question_type(raw):
+		return false
 	return _is_legacy_quiz(raw) or _is_pretty_json(raw_text)
 
 
+func _is_future_schema(raw: Variant) -> bool:
+	if typeof(raw) != TYPE_DICTIONARY:
+		return false
+	var data: Dictionary = raw
+	if not data.has("schema"):
+		return false
+	var raw_schema: Variant = data["schema"]
+	if typeof(raw_schema) != TYPE_INT and typeof(raw_schema) != TYPE_FLOAT:
+		return false
+	return int(raw_schema) > QuizSet.SCHEMA_VERSION
+
+
+func _has_corrupt_quiz_entries(raw: Variant) -> bool:
+	if typeof(raw) == TYPE_DICTIONARY:
+		var data: Dictionary = raw
+		var raw_themes: Variant = data.get("themes", null)
+		if typeof(raw_themes) != TYPE_ARRAY:
+			return true
+		var themes_arr: Array = raw_themes
+		for theme_item in themes_arr:
+			if typeof(theme_item) != TYPE_DICTIONARY:
+				return true
+			var theme_dict: Dictionary = theme_item
+			var raw_questions: Variant = theme_dict.get("questions", null)
+			if typeof(raw_questions) != TYPE_ARRAY:
+				return true
+			var questions_arr: Array = raw_questions
+			for q_item in questions_arr:
+				if typeof(q_item) != TYPE_DICTIONARY:
+					return true
+		return false
+	if typeof(raw) == TYPE_ARRAY:
+		var values: Array = raw
+		var start := 0
+		if not values.is_empty() and typeof(values[0]) == TYPE_STRING:
+			start = 1
+		for index in range(start, values.size()):
+			var theme_entry: Variant = values[index]
+			if typeof(theme_entry) != TYPE_ARRAY:
+				return true
+			var theme_arr: Array = theme_entry
+			for q_idx in range(1, theme_arr.size()):
+				if typeof(theme_arr[q_idx]) != TYPE_DICTIONARY:
+					return true
+		return false
+	return true
+
+
+func _has_unrecognized_question_type(raw: Variant) -> bool:
+	if typeof(raw) == TYPE_DICTIONARY:
+		var data: Dictionary = raw
+		var raw_themes: Variant = data.get("themes", null)
+		if typeof(raw_themes) != TYPE_ARRAY:
+			return false
+		var themes_arr: Array = raw_themes
+		for theme_item in themes_arr:
+			if typeof(theme_item) != TYPE_DICTIONARY:
+				continue
+			var theme_dict: Dictionary = theme_item
+			var raw_questions: Variant = theme_dict.get("questions", null)
+			if typeof(raw_questions) != TYPE_ARRAY:
+				continue
+			var questions_arr: Array = raw_questions
+			for q_item in questions_arr:
+				if typeof(q_item) == TYPE_DICTIONARY and _is_unrecognized_question_type(q_item):
+					return true
+	elif typeof(raw) == TYPE_ARRAY:
+		var values: Array = raw
+		var start := 1 if (not values.is_empty() and typeof(values[0]) == TYPE_STRING) else 0
+		for index in range(start, values.size()):
+			var theme_entry: Variant = values[index]
+			if typeof(theme_entry) != TYPE_ARRAY:
+				continue
+			var theme_arr: Array = theme_entry
+			for q_idx in range(1, theme_arr.size()):
+				if typeof(theme_arr[q_idx]) == TYPE_DICTIONARY and _is_unrecognized_question_type(theme_arr[q_idx]):
+					return true
+	return false
+
+
+func _is_unrecognized_question_type(q: Dictionary) -> bool:
+	if not q.has("type"):
+		return typeof(q.get("answer", null)) != TYPE_ARRAY
+	var raw_type: Variant = q["type"]
+	var t := typeof(raw_type)
+	if t == TYPE_STRING or t == TYPE_STRING_NAME:
+		var lower := String(raw_type).strip_edges().to_lower()
+		return lower != "text" and lower != "choice"
+	if t == TYPE_INT or t == TYPE_FLOAT:
+		var f: float = float(raw_type)
+		return not (f == 0.0 or f == 1.0)
+	return true
+
+
 func _is_legacy_quiz(raw: Variant) -> bool:
+	if _is_future_schema(raw):
+		return false
+	if _has_corrupt_quiz_entries(raw) or _has_unrecognized_question_type(raw):
+		return false
 	if typeof(raw) != TYPE_DICTIONARY:
 		return true
 	var data: Dictionary = raw
@@ -746,8 +1073,10 @@ func _is_legacy_quiz(raw: Variant) -> bool:
 
 func _is_legacy_question(raw_q: Variant) -> bool:
 	if typeof(raw_q) != TYPE_DICTIONARY:
-		return true
+		return false
 	var q: Dictionary = raw_q
+	if _is_unrecognized_question_type(q):
+		return false
 	if not q.has("type") or typeof(q["type"]) != TYPE_STRING:
 		return true
 	var q_type: String = str(q["type"])
@@ -764,11 +1093,6 @@ func _is_legacy_question(raw_q: Variant) -> bool:
 		if q.has("answer"):
 			return true
 		if not q.has("options") or typeof(q["options"]) != TYPE_ARRAY:
-			return true
-		if not q.has("correct"):
-			return true
-		var raw_correct: Variant = q["correct"]
-		if typeof(raw_correct) != TYPE_INT and typeof(raw_correct) != TYPE_FLOAT:
 			return true
 	return false
 
@@ -878,16 +1202,17 @@ func _migrate_legacy_data() -> void:
 					break
 
 		for file_name in DirAccess.get_files_at(legacy_dir):
-			if not file_name.ends_with(QUIZ_EXTENSION):
+			if not file_name.to_lower().ends_with(QUIZ_EXTENSION):
 				continue
-			if file_name.to_lower() == "settings.json":
+			var lower_file := file_name.to_lower()
+			if lower_file == "settings.json" or lower_file == "session.json":
 				continue
-			var id := file_name.get_basename()
+			var id := file_name.left(file_name.length() - QUIZ_EXTENSION.length())
 			if quiz_exists(id):
 				continue
 			var source_file := legacy_dir.path_join(file_name)
 			var raw_quiz: Variant = _read_json(source_file)
-			if raw_quiz == null:
+			if raw_quiz == null or _has_corrupt_quiz_entries(raw_quiz):
 				continue
 			var quiz := QuizSet.from_variant(raw_quiz, id)
 			if not quiz.validate_structure().is_empty():
@@ -920,13 +1245,13 @@ func _migrate_from_user_root_internal(user_root: String) -> bool:
 		var user_quizzes_dir := user_root.path_join("quizzes")
 		if DirAccess.dir_exists_absolute(user_quizzes_dir):
 			for file_name in DirAccess.get_files_at(user_quizzes_dir):
-				if not file_name.ends_with(QUIZ_EXTENSION):
+				if not file_name.to_lower().ends_with(QUIZ_EXTENSION):
 					continue
-				var id := file_name.get_basename()
+				var id := file_name.left(file_name.length() - QUIZ_EXTENSION.length())
 				if quiz_exists(id):
 					continue
 				var raw_quiz: Variant = _read_json(user_quizzes_dir.path_join(file_name))
-				if raw_quiz == null:
+				if raw_quiz == null or _has_corrupt_quiz_entries(raw_quiz):
 					continue
 				var quiz := QuizSet.from_variant(raw_quiz, id)
 				if not quiz.validate_structure().is_empty():
@@ -945,7 +1270,7 @@ func _has_any_quiz_files() -> bool:
 	if not DirAccess.dir_exists_absolute(dir):
 		return false
 	for file_name in DirAccess.get_files_at(dir):
-		if file_name.ends_with(QUIZ_EXTENSION):
+		if file_name.to_lower().ends_with(QUIZ_EXTENSION):
 			return true
 	return false
 
