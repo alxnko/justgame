@@ -195,12 +195,20 @@ func _connect_app_signal(signal_name: StringName, callback: Callable) -> void:
 		_app.connect(signal_name, callback)
 
 
+## Pure decision used by the runtime and by the gate suite: the audience window
+## should appear by itself only while a game is running and a second display is
+## present. Nothing about it is persisted.
+static func should_auto_open(screen_count: int, session_active: bool) -> bool:
+	return session_active and screen_count > 1
+
+
 ## Opens the audience window automatically only while a game is running and a
 ## second display exists. Nothing about this is persisted.
 func _auto_open_if_needed() -> void:
 	if is_open():
 		return
-	if DisplayServer.get_screen_count() <= 1:
+	var state_active := _session_active()
+	if not should_auto_open(DisplayServer.get_screen_count(), state_active):
 		return
 	var settings: AppSettings = _app_settings()
 	if settings == null:

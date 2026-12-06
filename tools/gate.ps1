@@ -65,6 +65,7 @@ if (-not $Quick) {
     $suites += New-Suite "components" (Script-Args "verify_components") "=== Summary"
 }
 $suites += New-Suite "dynamic" (Script-Args "verify_dynamic") "=== Summary"
+$suites += New-Suite "flows" (Script-Args "verify_flows") "=== Summary"
 $suites += New-Suite "rich_text" (Script-Args "verify_rich_text") "=== Summary"
 $suites += New-Suite "boot" @("--headless", "--path", $root, "--quit-after", "10") ""
 if ($WithBench) {
